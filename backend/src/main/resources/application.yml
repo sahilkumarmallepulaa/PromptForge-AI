@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: promptforge-ai
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  llm:
+    provider: ${LLM_PROVIDER:mock}
+    base-url: ${LLM_BASE_URL:https://api.openai.com/v1}
+    api-key: ${LLM_API_KEY:}
+    default-model: ${LLM_DEFAULT_MODEL:gpt-4o-mini}
+    connect-timeout-seconds: 5
+    read-timeout-seconds: 45
+    mock:
+      include-usage: true
+    models:
+      - name: gpt-4o-mini
+        display-name: GPT-4o mini
+        provider-label: OpenAI Compatible
+        input-cost-per-1m: 0.15
+        output-cost-per-1m: 0.60
+      - name: gpt-4o
+        display-name: GPT-4o
+        provider-label: OpenAI Compatible
+        input-cost-per-1m: 2.50
+        output-cost-per-1m: 10.00
+      - name: gemini-2.5-flash
+        display-name: Gemini 2.5 Flash
+        provider-label: Gemini OpenAI-Compat
+        input-cost-per-1m: 0.15
+        output-cost-per-1m: 0.60
+      - name: llama-3.3-70b-versatile
+        display-name: Llama 3.3 70B
+        provider-label: Groq / OpenAI-Compat
+        input-cost-per-1m: 0.59
+        output-cost-per-1m: 0.79
+      - name: mock-studio-default
+        display-name: Mock Studio Model
+        provider-label: Built-in Mock
+        input-cost-per-1m: 0.15
+        output-cost-per-1m: 0.60
