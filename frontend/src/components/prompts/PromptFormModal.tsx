@@ -12,6 +12,7 @@ import {
   estimateChatPromptTokensClient,
   estimateInputCostUsd,
   formatUsd,
+  parseTemperature,
 } from '../../utils/formatters';
 
 interface PromptFormModalProps {
@@ -147,7 +148,7 @@ export function PromptFormModal({
           systemPrompt: systemPrompt.trim() || undefined,
           userTemplate: userTemplate.trim(),
           modelName,
-          temperature: Number(temperature) || 0.3,
+          temperature: parseTemperature(temperature, 0.3),
           maxTokens: Number(maxTokens) || 1500,
           changeNote: changeNote.trim() || undefined,
         });

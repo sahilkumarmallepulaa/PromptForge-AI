@@ -71,6 +71,57 @@ export function estimateChatPromptTokensClient(systemPrompt: string, userPrompt:
   return total;
 }
 
+export function parseTemperature(raw: string, fallback = 0.3): number {
+  if (!raw || raw.trim() === '') {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+export function renderTemplatePreview(
+  template: string,
+  variables: Record<string, string>,
+  fallbackTaskInput?: string
+): string {
+  if (!template) {
+    return fallbackTaskInput?.trim() ? fallbackTaskInput.trim() : '';
+  }
+  const placeholderRegex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*}}/g;
+  const placeholders = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = placeholderRegex.exec(template)) !== null) {
+    placeholders.add(match[1]);
+  }
+
+  let usedFallback = false;
+  const trimmedFallback = fallbackTaskInput?.trim() ?? '';
+  const rendered = template.replace(
+    /\{\{\s*([a-zA-Z0-9_.-]+)\s*}}/g,
+    (fullMatch, key: string) => {
+      const val = variables[key];
+      if (val && val.trim()) {
+        return val;
+      }
+      if (
+        trimmedFallback &&
+        (key.toLowerCase() === 'task' ||
+          key.toLowerCase() === 'input' ||
+          placeholders.size === 1)
+      ) {
+        usedFallback = true;
+        return trimmedFallback;
+      }
+      return fullMatch;
+    }
+  );
+
+  if (!usedFallback && trimmedFallback && placeholders.size === 0) {
+    return `${rendered}\n\nTask Input:\n${trimmedFallback}`;
+  }
+  return rendered;
+}
+
 export function estimateInputCostUsd(
   inputTokens: number,
   modelName: string,

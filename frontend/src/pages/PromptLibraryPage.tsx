@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, Plus, Search } from 'lucide-react';
 import {
   activatePromptVersion,
@@ -50,8 +50,12 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
 
   const searchInputId = useId();
   const categorySelectId = useId();
+  const listRequestSeqRef = useRef(0);
+  const detailRequestSeqRef = useRef(0);
+  const detailAbortRef = useRef<AbortController | null>(null);
 
   const loadPrompts = useCallback(async () => {
+    const reqSeq = ++listRequestSeqRef.current;
     setLoadingList(true);
     setListError(null);
     try {
@@ -60,15 +64,19 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
         category: categoryFilter,
         archived: showArchived ? undefined : false,
       });
+      if (reqSeq !== listRequestSeqRef.current) return;
       setPrompts(data);
       setSelectedId((prev) => {
         if (prev && data.some((p) => p.id === prev)) return prev;
         return data[0]?.id ?? null;
       });
     } catch (err) {
+      if (reqSeq !== listRequestSeqRef.current) return;
       setListError(err instanceof Error ? err.message : 'Unable to load prompts from backend');
     } finally {
-      setLoadingList(false);
+      if (reqSeq === listRequestSeqRef.current) {
+        setLoadingList(false);
+      }
     }
   }, [search, categoryFilter, showArchived]);
 
@@ -80,25 +88,47 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
   }, [loadPrompts]);
 
   const loadSelectedPrompt = useCallback(async (promptId: number) => {
+    detailAbortRef.current?.abort();
+    const controller = new AbortController();
+    detailAbortRef.current = controller;
+    const reqSeq = ++detailRequestSeqRef.current;
+
     try {
       const [detail, execList] = await Promise.all([
-        fetchPromptDetail(promptId),
-        fetchPromptExecutions(promptId, 15),
+        fetchPromptDetail(promptId, controller.signal),
+        fetchPromptExecutions(promptId, 15, controller.signal),
       ]);
+      if (reqSeq !== detailRequestSeqRef.current || controller.signal.aborted) {
+        return;
+      }
       setSelectedDetail(detail);
       setExecutions(execList);
     } catch (err) {
+      if (
+        reqSeq !== detailRequestSeqRef.current ||
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError')
+      ) {
+        return;
+      }
       setListError(err instanceof Error ? err.message : 'Unable to load prompt details');
     }
   }, []);
 
   useEffect(() => {
     if (selectedId == null) {
+      detailAbortRef.current?.abort();
+      detailRequestSeqRef.current++;
       setSelectedDetail(null);
       setExecutions([]);
       return;
     }
+    setSelectedDetail(null);
+    setExecutions([]);
     void loadSelectedPrompt(selectedId);
+    return () => {
+      detailAbortRef.current?.abort();
+    };
   }, [selectedId, loadSelectedPrompt]);
 
   const handleCreate = async (payload: CreatePromptPayload) => {

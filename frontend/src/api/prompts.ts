@@ -16,11 +16,14 @@ export function fetchModelCatalog(): Promise<ModelCatalog> {
   return apiRequest<ModelCatalog>('/api/v1/models');
 }
 
-export function fetchPrompts(params?: {
-  search?: string;
-  category?: PromptCategory | '';
-  archived?: boolean;
-}): Promise<PromptSummary[]> {
+export function fetchPrompts(
+  params?: {
+    search?: string;
+    category?: PromptCategory | '';
+    archived?: boolean;
+  },
+  signal?: AbortSignal
+): Promise<PromptSummary[]> {
   const query = new URLSearchParams();
   if (params?.search?.trim()) {
     query.set('search', params.search.trim());
@@ -32,11 +35,11 @@ export function fetchPrompts(params?: {
     query.set('archived', String(params.archived));
   }
   const qs = query.toString();
-  return apiRequest<PromptSummary[]>(`/api/v1/prompts${qs ? `?${qs}` : ''}`);
+  return apiRequest<PromptSummary[]>(`/api/v1/prompts${qs ? `?${qs}` : ''}`, { signal });
 }
 
-export function fetchPromptDetail(id: number): Promise<PromptDetail> {
-  return apiRequest<PromptDetail>(`/api/v1/prompts/${id}`);
+export function fetchPromptDetail(id: number, signal?: AbortSignal): Promise<PromptDetail> {
+  return apiRequest<PromptDetail>(`/api/v1/prompts/${id}`, { signal });
 }
 
 export function createPrompt(payload: CreatePromptPayload): Promise<PromptDetail> {
@@ -86,6 +89,12 @@ export function runPromptVersion(
   });
 }
 
-export function fetchPromptExecutions(promptId: number, limit = 15): Promise<ExecutionResult[]> {
-  return apiRequest<ExecutionResult[]>(`/api/v1/prompts/${promptId}/executions?limit=${limit}`);
+export function fetchPromptExecutions(
+  promptId: number,
+  limit = 15,
+  signal?: AbortSignal
+): Promise<ExecutionResult[]> {
+  return apiRequest<ExecutionResult[]>(`/api/v1/prompts/${promptId}/executions?limit=${limit}`, {
+    signal,
+  });
 }

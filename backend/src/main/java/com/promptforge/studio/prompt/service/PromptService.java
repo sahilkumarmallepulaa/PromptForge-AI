@@ -1,6 +1,7 @@
 package com.promptforge.studio.prompt.service;
 
 import com.promptforge.studio.common.exception.ResourceNotFoundException;
+import com.promptforge.studio.comparison.repository.PromptComparisonRepository;
 import com.promptforge.studio.execution.repository.LlmExecutionRepository;
 import com.promptforge.studio.llm.config.LlmProperties;
 import com.promptforge.studio.llm.token.TokenEstimator;
@@ -17,7 +18,9 @@ import com.promptforge.studio.prompt.repository.PromptRepository;
 import com.promptforge.studio.prompt.repository.PromptVersionRepository;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +33,7 @@ public class PromptService {
     private final PromptRepository promptRepository;
     private final PromptVersionRepository versionRepository;
     private final LlmExecutionRepository executionRepository;
+    private final PromptComparisonRepository comparisonRepository;
     private final PromptTemplateRenderer templateRenderer;
     private final TokenEstimator tokenEstimator;
     private final LlmProperties llmProperties;
@@ -38,6 +42,7 @@ public class PromptService {
             PromptRepository promptRepository,
             PromptVersionRepository versionRepository,
             LlmExecutionRepository executionRepository,
+            PromptComparisonRepository comparisonRepository,
             PromptTemplateRenderer templateRenderer,
             TokenEstimator tokenEstimator,
             LlmProperties llmProperties
@@ -45,6 +50,7 @@ public class PromptService {
         this.promptRepository = promptRepository;
         this.versionRepository = versionRepository;
         this.executionRepository = executionRepository;
+        this.comparisonRepository = comparisonRepository;
         this.templateRenderer = templateRenderer;
         this.tokenEstimator = tokenEstimator;
         this.llmProperties = llmProperties;
@@ -56,8 +62,16 @@ public class PromptService {
                 ? null
                 : "%" + search.trim().toLowerCase() + "%";
         List<Prompt> prompts = promptRepository.findFiltered(searchPattern, category, archived);
+        if (prompts.isEmpty()) {
+            return List.of();
+        }
+        List<Long> promptIds = prompts.stream().map(Prompt::getId).toList();
+        Map<Long, List<PromptVersion>> versionsByPromptId = versionRepository
+                .findByPromptIdInOrderByPromptIdAscVersionNumberDesc(promptIds)
+                .stream()
+                .collect(Collectors.groupingBy(v -> v.getPrompt().getId()));
         return prompts.stream()
-                .map(this::toSummaryResponse)
+                .map(prompt -> toSummaryResponse(prompt, versionsByPromptId.getOrDefault(prompt.getId(), List.of())))
                 .toList();
     }
 
@@ -118,6 +132,8 @@ public class PromptService {
                 .map(PromptVersion::getId)
                 .toList();
         if (!versionIds.isEmpty()) {
+            comparisonRepository.clearVersionARefs(versionIds);
+            comparisonRepository.clearVersionBRefs(versionIds);
             executionRepository.clearPromptVersionRefs(versionIds);
         }
         versionRepository.deleteByPromptId(id);
@@ -191,8 +207,15 @@ public class PromptService {
                 ));
     }
 
-    private PromptSummaryResponse toSummaryResponse(Prompt prompt) {
-        List<PromptVersion> versions = versionRepository.findByPromptIdOrderByVersionNumberDesc(prompt.getId());
+    @Transactional(readOnly = true)
+    public PromptVersion findVersionByIdOrThrow(Long versionId) {
+        return versionRepository.findByIdWithPrompt(versionId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Prompt version not found with id: " + versionId
+                ));
+    }
+
+    private PromptSummaryResponse toSummaryResponse(Prompt prompt, List<PromptVersion> versions) {
         PromptVersion active = versions.stream()
                 .filter(v -> Objects.equals(v.getId(), prompt.getActiveVersionId()))
                 .findFirst()

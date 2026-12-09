@@ -17,10 +17,10 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Prompt Library', icon: BookMarked, badge: 'MVP' },
-  { to: '/compare', label: 'Compare Prompts', icon: GitCompare, badge: 'Day 2' },
-  { to: '/evaluations', label: 'AI Evaluations', icon: Award, badge: 'Day 2' },
-  { to: '/analytics', label: 'Token Analytics', icon: Activity, badge: 'Day 3' },
+  { to: '/', label: 'Prompt Library', icon: BookMarked, badge: 'Live' },
+  { to: '/compare', label: 'Compare Prompts', icon: GitCompare, badge: 'Live' },
+  { to: '/evaluations', label: 'AI Evaluations', icon: Award, badge: 'Live' },
+  { to: '/analytics', label: 'Token Analytics', icon: Activity, badge: 'Live' },
   { to: '/tasks', label: 'Task Breakdown', icon: ListChecks, badge: 'Deferred' },
 ];
 
@@ -60,7 +60,7 @@ export function AppShell({ catalog, children }: AppShellProps) {
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                  badge === 'MVP'
+                  badge === 'Live'
                     ? 'bg-emerald-500/15 text-emerald-300'
                     : 'bg-slate-800 text-slate-400'
                 }`}

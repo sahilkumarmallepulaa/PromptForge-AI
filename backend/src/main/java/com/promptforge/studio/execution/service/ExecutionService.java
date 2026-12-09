@@ -53,7 +53,17 @@ public class ExecutionService {
     @Transactional(noRollbackFor = LlmProviderException.class)
     public ExecutionResponse runPromptVersion(Long promptId, Long versionId, RunPromptRequest request) {
         PromptVersion version = promptService.findVersionOrThrow(promptId, versionId);
+        LlmExecution execution = executePromptVersion(version, ExecutionPurpose.SINGLE_RUN, request, true);
+        return toResponse(execution);
+    }
 
+    @Transactional(noRollbackFor = LlmProviderException.class)
+    public LlmExecution executePromptVersion(
+            PromptVersion version,
+            ExecutionPurpose purpose,
+            RunPromptRequest request,
+            boolean throwOnProviderError
+    ) {
         String modelName = (request != null && request.modelOverride() != null && !request.modelOverride().isBlank())
                 ? request.modelOverride().trim()
                 : version.getModelName();
@@ -72,12 +82,37 @@ public class ExecutionService {
                 request != null ? request.taskInput() : null
         );
 
+        return executeRawPrompt(
+                version,
+                purpose,
+                modelName,
+                renderedSystem,
+                renderedUser,
+                temperature,
+                maxTokens,
+                simulateMissingUsage,
+                throwOnProviderError
+        );
+    }
+
+    @Transactional(noRollbackFor = LlmProviderException.class)
+    public LlmExecution executeRawPrompt(
+            PromptVersion version,
+            ExecutionPurpose purpose,
+            String modelName,
+            String renderedSystem,
+            String renderedUser,
+            double temperature,
+            int maxTokens,
+            boolean simulateMissingUsage,
+            boolean throwOnProviderError
+    ) {
         int estimatedInput = tokenEstimator.estimateChatPromptTokens(renderedSystem, renderedUser);
         LlmClient client = llmClientRouter.activeClient();
 
         LlmExecution execution = new LlmExecution();
         execution.setPromptVersion(version);
-        execution.setPurpose(ExecutionPurpose.SINGLE_RUN);
+        execution.setPurpose(purpose);
         execution.setProvider(client.providerId());
         execution.setModelName(modelName);
         execution.setRenderedSystemPrompt(renderedSystem);
@@ -118,19 +153,31 @@ public class ExecutionService {
             execution.setLatencyMs(response.latencyMs());
             execution.setStatus(ExecutionStatus.SUCCESS);
 
-            execution = executionRepository.save(execution);
-            return toResponse(execution);
+            return executionRepository.save(execution);
         } catch (LlmProviderException ex) {
-            execution.setEstimatedOutputTokens(0);
-            execution.setTokenSource(TokenSource.ESTIMATED);
-            execution.setEffectiveInputTokens(estimatedInput);
-            execution.setEffectiveOutputTokens(0);
-            execution.setEstimatedCostUsd(BigDecimal.ZERO);
-            execution.setStatus(ExecutionStatus.FAILED);
-            execution.setErrorMessage(ex.getMessage());
-            executionRepository.save(execution);
-            throw ex;
+            recordFailure(execution, estimatedInput, ex.getMessage());
+            if (throwOnProviderError) {
+                throw ex;
+            }
+            return execution;
+        } catch (RuntimeException ex) {
+            recordFailure(execution, estimatedInput, ex.getMessage() != null ? ex.getMessage() : "Execution failed");
+            if (throwOnProviderError) {
+                throw ex;
+            }
+            return execution;
         }
+    }
+
+    private void recordFailure(LlmExecution execution, int estimatedInput, String message) {
+        execution.setEstimatedOutputTokens(0);
+        execution.setTokenSource(TokenSource.ESTIMATED);
+        execution.setEffectiveInputTokens(estimatedInput);
+        execution.setEffectiveOutputTokens(0);
+        execution.setEstimatedCostUsd(BigDecimal.ZERO);
+        execution.setStatus(ExecutionStatus.FAILED);
+        execution.setErrorMessage(message);
+        executionRepository.save(execution);
     }
 
     @Transactional(readOnly = true)
@@ -145,12 +192,17 @@ public class ExecutionService {
 
     @Transactional(readOnly = true)
     public ExecutionResponse getExecution(Long id) {
-        LlmExecution execution = executionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Execution not found with id: " + id));
+        LlmExecution execution = findExecutionOrThrow(id);
         return toResponse(execution);
     }
 
-    private ExecutionResponse toResponse(LlmExecution execution) {
+    @Transactional(readOnly = true)
+    public LlmExecution findExecutionOrThrow(Long id) {
+        return executionRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Execution not found with id: " + id));
+    }
+
+    public ExecutionResponse toResponse(LlmExecution execution) {
         PromptVersion pv = execution.getPromptVersion();
         return new ExecutionResponse(
                 execution.getId(),

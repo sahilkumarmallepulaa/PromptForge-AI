@@ -145,3 +145,108 @@ export interface ApiErrorPayload {
   path: string;
   fieldErrors?: Record<string, string>;
 }
+
+export type EvaluationMode = 'AI_LLM_JUDGE' | 'DETERMINISTIC_RULE_BASED';
+export type ComparisonStatus = 'COMPLETED' | 'PARTIAL_FAILURE' | 'FAILED';
+export type WinnerSide = 'SIDE_A' | 'SIDE_B' | 'TIE';
+
+export interface EvaluationResult {
+  id: number;
+  comparisonId: number | null;
+  targetExecutionId: number;
+  judgeExecutionId: number | null;
+  evaluationMode: EvaluationMode;
+  rubricName: string;
+  correctnessScore: number;
+  completenessScore: number;
+  adherenceScore: number;
+  clarityScore: number;
+  overallScore: number;
+  strengths: string | null;
+  weaknesses: string | null;
+  improvementSuggestions: string | null;
+  evaluatorModel: string;
+  judgeTokens: number | null;
+  judgeTokenSource: TokenSource | null;
+  judgeEstimatedCostUsd: number | null;
+  createdAt: string;
+}
+
+export interface ComparePromptsPayload {
+  title?: string;
+  versionAId: number;
+  versionBId: number;
+  taskInput?: string;
+  variables?: Record<string, string>;
+  modelAOverride?: string;
+  modelBOverride?: string;
+  simulateMissingUsageA?: boolean;
+  simulateMissingUsageB?: boolean;
+  autoEvaluate?: boolean;
+}
+
+export interface ComparisonResult {
+  id: number;
+  title: string;
+  taskInput: string | null;
+  variables: Record<string, string>;
+  status: ComparisonStatus;
+  versionAId: number | null;
+  promptATitle: string;
+  versionANumber: number;
+  versionBId: number | null;
+  promptBTitle: string;
+  versionBNumber: number;
+  executionA: ExecutionResult;
+  executionB: ExecutionResult;
+  evaluationA: EvaluationResult | null;
+  evaluationB: EvaluationResult | null;
+  winnerSide: WinnerSide | null;
+  winnerReason: string | null;
+  createdAt: string;
+}
+
+export interface ModelUsageItem {
+  modelName: string;
+  executions: number;
+  actualTokens: number;
+  estimatedTokens: number;
+  estimatedCostUsd: number;
+}
+
+export interface PromptComparisonPerformanceItem {
+  promptTitle: string;
+  appearances: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  averageScore: number | null;
+  averageTokensPerRun: number;
+  averageCostUsd: number;
+  averageLatencyMs: number;
+}
+
+export interface AnalyticsOverview {
+  totalExecutions: number;
+  successfulExecutions: number;
+  failedExecutions: number;
+  totalComparisons: number;
+  completedComparisons: number;
+  partialFailureComparisons: number;
+  totalEvaluations: number;
+  aiJudgeEvaluations: number;
+  deterministicRuleEvaluations: number;
+  averageEvaluationScore: number;
+  actualExecutionCount: number;
+  actualInputTokens: number;
+  actualOutputTokens: number;
+  actualTotalTokens: number;
+  estimatedExecutionCount: number;
+  estimatedInputTokens: number;
+  estimatedOutputTokens: number;
+  estimatedTotalTokens: number;
+  totalEstimatedCostUsd: number;
+  modelBreakdown: ModelUsageItem[];
+  promptPerformance: PromptComparisonPerformanceItem[];
+  recentComparisons: ComparisonResult[];
+}

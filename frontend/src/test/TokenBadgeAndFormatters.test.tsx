@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { TokenBadge } from '../components/common/TokenBadge';
-import { estimateTokensClient, formatUsd } from '../utils/formatters';
+import {
+  estimateTokensClient,
+  formatUsd,
+  parseTemperature,
+  renderTemplatePreview,
+} from '../utils/formatters';
 
 describe('TokenBadge & formatters', () => {
   it('renders ACTUAL usage clearly without approximation tildes', () => {
@@ -46,5 +51,17 @@ describe('TokenBadge & formatters', () => {
     expect(estimateTokensClient('')).toBe(0);
     expect(estimateTokensClient('public class Demo {}')).toBeGreaterThan(3);
     expect(formatUsd(0.0001234)).toBe('$0.000123');
+  });
+
+  it('preserves 0 temperature and expands whitespace-padded placeholders', () => {
+    expect(parseTemperature('0', 0.3)).toBe(0);
+    expect(parseTemperature('0.0', 0.3)).toBe(0);
+    expect(parseTemperature('', 0.3)).toBe(0.3);
+    expect(
+      renderTemplatePreview('Review {{ language }}:\n{{  code  }}', {
+        language: 'Java 21',
+        code: 'record Item(int id) {}',
+      })
+    ).toBe('Review Java 21:\nrecord Item(int id) {}');
   });
 });

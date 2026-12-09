@@ -8,51 +8,54 @@ An AI Prompt Optimization Studio that helps developers create, version, compare,
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS v4
 - **LLM Integration**: Modular `LlmClient` abstraction with built-in `MockLlmClient` and `OpenAiCompatibleLlmClient` (supports OpenAI, Gemini OpenAI-compatible, Groq, OpenRouter, or local Ollama)
 
-## Day 1 MVP Scope (Implemented)
+## Implemented Features (Day 1 + Day 2)
 
-- **Modular Monolithic Backend** (`backend/`):
-  - Prompt Library CRUD (`/api/v1/prompts`)
-  - Immutable Prompt Versioning (`v1, v2, ...` + active version switching)
-  - Single Prompt Execution (`/api/v1/prompts/{id}/versions/{versionId}/run`)
-  - Strict separation of `ACTUAL` (provider-reported) vs. `ESTIMATED` (local pre-call/fallback) token usage and USD cost estimation
-  - Flyway migrations (`V1__init_schema.sql`, `V2__seed_sample_prompts.sql`)
-  - Centralized `GlobalExceptionHandler`
-- **React + Vite Dashboard** (`frontend/`):
-  - Sidebar navigation & provider status indicator
-  - Prompt Library with search, category filter, and archived toggle
-  - Native accessible `<dialog>` modals for Create/Edit and Delete confirmation
-  - Version History & immutable iteration builder
-  - Prompt Playground with dynamic `{{variable}}` detection, live pre-flight token estimates, execution output viewer, and `ACTUAL` vs. `ESTIMATED` token badges
+- **Prompt Library & Versioning** (`/`): Prompt CRUD, search/category/archive filters, immutable `v1, v2, ...` templates, active version switching, and single-prompt playground with live pre-flight token estimates.
+- **Prompt A/B Comparison** (`/compare`): Select two prompts/versions independently, run against shared task input and variables (with partial-failure preservation), view side-by-side outputs/tokens/cost/latency, and inspect saved comparison history.
+- **Evaluation Engine** (`/evaluations` & `/compare`): Weighted 4-criterion rubric (`35%` Correctness, `25%` Completeness, `20%` Adherence, `20%` Clarity, `1–5` per criterion -> `0–100` score computed in Java) with explicit tie handling, using `AI_LLM_JUDGE` when a live LLM provider is active or clearly labeled `DETERMINISTIC_RULE_BASED` scoring otherwise.
+- **Analytics** (`/analytics`): Persisted telemetry KPIs (executions, comparisons, average evaluation score, separated `ACTUAL` vs. `ESTIMATED` tokens, estimated USD cost), prompt comparison performance, and historical comparisons.
 
 ## Local Quick Start
 
-1. **Configure Environment**
-   ```bash
-   cp .env.example .env
-   ```
-   By default, `LLM_PROVIDER=mock` runs locally without requiring an external API key. To use a live model, set `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_DEFAULT_MODEL`.
+Spring Boot does **not** automatically load a `.env` file from the repository root. Export the required environment variables in your shell session (or IDE run configuration) before starting the backend.
 
-2. **Start MySQL 8.4**
-   Ensure MySQL is running on `127.0.0.1:3306` and update `DB_USERNAME` / `DB_PASSWORD` in `.env` (or environment variables). Flyway automatically creates the schema and seeds 3 developer starter prompts on first boot.
+1. **Start MySQL 8.4**
+   Ensure MySQL is running on `127.0.0.1:3306`. Flyway automatically creates the `promptforge` database (`createDatabaseIfNotExist=true`), applies schema migrations, and seeds starter prompts on first boot.
 
-3. **Run Backend (Spring Boot)**
+2. **Set Environment Variables & Run Backend (PowerShell)**
    ```powershell
    cd backend
+
+   # Required for MySQL dev profile
+   $env:DB_USERNAME = "root"
+   $env:DB_PASSWORD = "<YOUR_MYSQL_PASSWORD>"
+
+   # Optional: customize DB_URL if not using localhost:3306/promptforge
+   # $env:DB_URL = "jdbc:mysql://127.0.0.1:3306/promptforge?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+
+   # LLM provider: "mock" (default, no API key needed) or "openai-compatible"
+   $env:LLM_PROVIDER = "mock"
+   # When using a live OpenAI-compatible provider:
+   # $env:LLM_PROVIDER = "openai-compatible"
+   # $env:LLM_BASE_URL = "https://api.openai.com/v1"
+   # $env:LLM_API_KEY = "<YOUR_API_KEY>"
+   # $env:LLM_DEFAULT_MODEL = "gpt-4o-mini"
+
    .\mvnw.cmd spring-boot:run
    ```
-   *(If Maven Wrapper needs to download dependencies on Windows behind a Windows Root CA, pass `"-Djavax.net.ssl.trustStoreType=Windows-ROOT"`.)*
+   *(See [`.env.example`](.env.example) for the complete list of supported environment variables. On Windows behind a local root CA, pass `"-Djavax.net.ssl.trustStoreType=Windows-ROOT"` if Maven Wrapper needs to download dependencies.)*
 
-4. **Run Frontend (Vite)**
+3. **Run Frontend (Vite)**
    ```powershell
    cd frontend
    npm install
    npm run dev
    ```
-   Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://localhost:8080`.
+   Leave `VITE_API_BASE_URL` unset during local `vite dev` so Vite proxies `/api/*` and `/actuator/*` directly to `http://localhost:8080` without CORS friction. Open `http://localhost:5173`.
 
 ## Running Tests
 
-- **Backend** (runs against in-memory H2 in `MODE=MySQL` with Flyway migrations):
+- **Backend** (uses H2 in `MODE=MySQL` + Flyway):
   ```powershell
   cd backend
   .\mvnw.cmd test
@@ -61,5 +64,6 @@ An AI Prompt Optimization Studio that helps developers create, version, compare,
   ```powershell
   cd frontend
   npm test
+  npx tsc --noEmit
   npm run build
   ```

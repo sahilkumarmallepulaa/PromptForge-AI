@@ -24,6 +24,8 @@ import {
   formatCategoryLabel,
   formatRelativeDate,
   formatUsd,
+  parseTemperature,
+  renderTemplatePreview,
 } from '../../utils/formatters';
 import { ResponseViewer } from '../common/ResponseViewer';
 import { TokenBadge } from '../common/TokenBadge';
@@ -87,16 +89,21 @@ export function PromptPlayground({
     const fallbackId = prompt.activeVersionId ?? prompt.versions[0]?.id ?? null;
     setSelectedVersionId(fallbackId);
     setEditingNewVersion(false);
+    setVariables({});
+    setTaskInput('');
+    setModelOverride('');
+    setSimulateMissingUsage(false);
     setActionError(null);
     setStatusMessage(null);
-    setLatestExecution(executions[0] ?? null);
+    const matchingExec = executions.find((e) => e.promptId === prompt.id) ?? null;
+    setLatestExecution(matchingExec);
   }, [prompt.id]);
 
   useEffect(() => {
-    if (executions.length > 0 && !latestExecution) {
+    if (executions.length > 0 && executions[0].promptId === prompt.id && !latestExecution) {
       setLatestExecution(executions[0]);
     }
-  }, [executions, latestExecution]);
+  }, [executions, latestExecution, prompt.id]);
 
   const selectedVersion = useMemo(
     () =>
@@ -120,17 +127,7 @@ export function PromptPlayground({
 
   const renderedPreviewUser = useMemo(() => {
     if (!selectedVersion) return '';
-    let rendered = selectedVersion.userTemplate;
-    for (const key of selectedVersion.detectedVariables) {
-      const value = variables[key];
-      if (value && value.trim()) {
-        rendered = rendered.replaceAll(`{{${key}}}`, value);
-      }
-    }
-    if (selectedVersion.detectedVariables.length === 0 && taskInput.trim()) {
-      rendered += `\n\nTask Input:\n${taskInput.trim()}`;
-    }
-    return rendered;
+    return renderTemplatePreview(selectedVersion.userTemplate, variables, taskInput);
   }, [selectedVersion, variables, taskInput]);
 
   const preflightInputTokens = useMemo(() => {
@@ -158,7 +155,7 @@ export function PromptPlayground({
         systemPrompt: draftSystem.trim() || undefined,
         userTemplate: draftTemplate.trim(),
         modelName: draftModel,
-        temperature: Number(draftTemp) || 0.3,
+        temperature: parseTemperature(draftTemp, 0.3),
         maxTokens: Number(draftMaxTokens) || 1500,
         changeNote: draftNote.trim() || `Iteration from v${selectedVersion?.versionNumber ?? 1}`,
         activate: true,

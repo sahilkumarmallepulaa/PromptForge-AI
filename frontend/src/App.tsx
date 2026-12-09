@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { fetchModelCatalog } from './api/prompts';
 import { AppShell } from './components/layout/AppShell';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
+import { EvaluationsPage } from './pages/EvaluationsPage';
+import { PromptComparePage } from './pages/PromptComparePage';
 import { PromptLibraryPage } from './pages/PromptLibraryPage';
 import type { ModelCatalog } from './types/domain';
 
@@ -22,36 +25,9 @@ export function App() {
       <AppShell catalog={catalog}>
         <Routes>
           <Route path="/" element={<PromptLibraryPage catalog={catalog} />} />
-          <Route
-            path="/compare"
-            element={
-              <ComingSoonPage
-                title="Prompt A/B Comparison"
-                milestone="Day 2"
-                description="Run two immutable prompt versions side-by-side on the same software task, compare latency and token costs, and record a winning version."
-              />
-            }
-          />
-          <Route
-            path="/evaluations"
-            element={
-              <ComingSoonPage
-                title="AI Rubric Evaluations"
-                milestone="Day 2"
-                description="Score generated developer outputs on correctness, completeness, adherence, and clarity using an LLM-as-a-judge rubric."
-              />
-            }
-          />
-          <Route
-            path="/analytics"
-            element={
-              <ComingSoonPage
-                title="Token & Cost Analytics"
-                milestone="Day 3"
-                description="Track actual vs. estimated token usage, model spend, and usage trends across prompt runs, comparisons, and evaluations."
-              />
-            }
-          />
+          <Route path="/compare" element={<PromptComparePage catalog={catalog} />} />
+          <Route path="/evaluations" element={<EvaluationsPage catalog={catalog} />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route
             path="/tasks"
             element={
