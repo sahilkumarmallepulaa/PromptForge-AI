@@ -22,53 +22,42 @@ import { fetchPromptDetail, fetchPrompts } from '../api/prompts';
 import { ResponseViewer } from '../components/common/ResponseViewer';
 import { TokenBadge } from '../components/common/TokenBadge';
 import { RubricScoreCard } from '../components/evaluation/RubricScoreCard';
-import type {
-  ComparisonResult,
-  ModelCatalog,
-  PromptDetail,
-  PromptSummary,
-  WinnerSide,
-} from '../types/domain';
 import {
   estimateChatPromptTokensClient,
   formatRelativeDate,
   renderTemplatePreview,
 } from '../utils/formatters';
 
-interface PromptComparePageProps {
-  catalog: ModelCatalog | null;
-}
-
-export function PromptComparePage({ catalog }: PromptComparePageProps) {
+export function PromptComparePage({ catalog }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const models = catalog?.models ?? [];
 
-  const [prompts, setPrompts] = useState<PromptSummary[]>([]);
-  const [promptADetail, setPromptADetail] = useState<PromptDetail | null>(null);
-  const [promptBDetail, setPromptBDetail] = useState<PromptDetail | null>(null);
+  const [prompts, setPrompts] = useState([]);
+  const [promptADetail, setPromptADetail] = useState(null);
+  const [promptBDetail, setPromptBDetail] = useState(null);
 
-  const [promptAId, setPromptAId] = useState<number | ''>('');
-  const [versionAId, setVersionAId] = useState<number | ''>('');
+  const [promptAId, setPromptAId] = useState('');
+  const [versionAId, setVersionAId] = useState('');
   const [modelAOverride, setModelAOverride] = useState('');
   const [simulateMissingUsageA, setSimulateMissingUsageA] = useState(false);
 
-  const [promptBId, setPromptBId] = useState<number | ''>('');
-  const [versionBId, setVersionBId] = useState<number | ''>('');
+  const [promptBId, setPromptBId] = useState('');
+  const [versionBId, setVersionBId] = useState('');
   const [modelBOverride, setModelBOverride] = useState('');
   const [simulateMissingUsageB, setSimulateMissingUsageB] = useState(false);
 
   const [title, setTitle] = useState('');
-  const [variables, setVariables] = useState<Record<string, string>>({});
+  const [variables, setVariables] = useState({});
   const [taskInput, setTaskInput] = useState('');
   const [autoEvaluate, setAutoEvaluate] = useState(true);
 
-  const [history, setHistory] = useState<ComparisonResult[]>([]);
-  const [activeComparison, setActiveComparison] = useState<ComparisonResult | null>(null);
+  const [history, setHistory] = useState([]);
+  const [activeComparison, setActiveComparison] = useState(null);
 
   const [loadingInit, setLoadingInit] = useState(true);
   const [running, setRunning] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   const titleInputId = useId();
   const promptASelectId = useId();
@@ -197,7 +186,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
   );
 
   const sharedVariables = useMemo(() => {
-    const seen = new Set<string>();
+    const seen = new Set();
     for (const v of selectedVersionA?.detectedVariables ?? []) seen.add(v);
     for (const v of selectedVersionB?.detectedVariables ?? []) seen.add(v);
     return Array.from(seen);
@@ -215,7 +204,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
     return estimateChatPromptTokensClient(selectedVersionB.systemPrompt ?? '', rendered);
   }, [selectedVersionB, variables, taskInput]);
 
-  const handleRunComparison = async (e: React.FormEvent) => {
+  const handleRunComparison = async (e) => {
     e.preventDefault();
     if (!versionAId || !versionBId) {
       setError('Select a version for both Side A and Side B.');
@@ -261,7 +250,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
     }
   };
 
-  const handleManualWinner = async (side: WinnerSide) => {
+  const handleManualWinner = async (side) => {
     if (!activeComparison) return;
     setError(null);
     try {
@@ -277,7 +266,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
     }
   };
 
-  const selectHistoryItem = (item: ComparisonResult) => {
+  const selectHistoryItem = (item) => {
     setActiveComparison(item);
     setSearchParams({ id: String(item.id) });
   };
@@ -691,7 +680,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
             <div className="grid gap-5 xl:grid-cols-2">
               {[
                 {
-                  side: 'SIDE_A' as const,
+                  side: 'SIDE_A',
                   label: 'Side A',
                   accent: 'border-indigo-500/40',
                   promptTitle: activeComparison.promptATitle,
@@ -700,7 +689,7 @@ export function PromptComparePage({ catalog }: PromptComparePageProps) {
                   evaluation: activeComparison.evaluationA,
                 },
                 {
-                  side: 'SIDE_B' as const,
+                  side: 'SIDE_B',
                   label: 'Side B',
                   accent: 'border-violet-500/40',
                   promptTitle: activeComparison.promptBTitle,

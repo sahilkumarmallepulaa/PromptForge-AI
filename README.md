@@ -5,7 +5,7 @@ An AI Prompt Optimization Studio that helps developers create, version, compare,
 ## Tech Stack
 
 - **Backend**: Java 21, Spring Boot 3.4, Maven, Spring Data JPA, Flyway, MySQL 8.4
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS v4
+- **Frontend**: React 18, JavaScript, Vite, Tailwind CSS v4
 - **LLM Integration**: Modular `LlmClient` abstraction with built-in `MockLlmClient` and `OpenAiCompatibleLlmClient` (supports OpenAI, Gemini OpenAI-compatible, Groq, OpenRouter, or local Ollama)
 
 ## Implemented Features (Day 1 + Day 2)
@@ -64,6 +64,5 @@ Spring Boot does **not** automatically load a `.env` file from the repository ro
   ```powershell
   cd frontend
   npm test
-  npx tsc --noEmit
   npm run build
   ```

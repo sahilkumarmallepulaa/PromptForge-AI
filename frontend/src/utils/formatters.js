@@ -1,6 +1,4 @@
-import type { ModelInfo, PromptCategory } from '../types/domain';
-
-export const PROMPT_CATEGORIES: { value: PromptCategory; label: string }[] = [
+export const PROMPT_CATEGORIES = [
   { value: 'CODE_GENERATION', label: 'Code Generation' },
   { value: 'CODE_REVIEW', label: 'Code Review' },
   { value: 'DEBUGGING', label: 'Debugging' },
@@ -11,11 +9,11 @@ export const PROMPT_CATEGORIES: { value: PromptCategory; label: string }[] = [
   { value: 'OTHER', label: 'Other' },
 ];
 
-export function formatCategoryLabel(category: PromptCategory): string {
+export function formatCategoryLabel(category) {
   return PROMPT_CATEGORIES.find((item) => item.value === category)?.label ?? category;
 }
 
-export function formatUsd(amount: number | null | undefined): string {
+export function formatUsd(amount) {
   if (amount == null || Number.isNaN(amount)) {
     return '$0.000000';
   }
@@ -25,7 +23,7 @@ export function formatUsd(amount: number | null | undefined): string {
   return `$${amount.toFixed(6)}`;
 }
 
-export function formatDurationMs(ms: number | null | undefined): string {
+export function formatDurationMs(ms) {
   if (ms == null) {
     return '—';
   }
@@ -35,7 +33,7 @@ export function formatDurationMs(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(2)} s`;
 }
 
-export function formatRelativeDate(isoDate: string): string {
+export function formatRelativeDate(isoDate) {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) {
     return isoDate;
@@ -48,7 +46,7 @@ export function formatRelativeDate(isoDate: string): string {
   });
 }
 
-export function estimateTokensClient(text: string): number {
+export function estimateTokensClient(text) {
   if (!text || !text.trim()) {
     return 0;
   }
@@ -60,7 +58,7 @@ export function estimateTokensClient(text: string): number {
   return Math.max(count, Math.ceil(text.length / 4));
 }
 
-export function estimateChatPromptTokensClient(systemPrompt: string, userPrompt: string): number {
+export function estimateChatPromptTokensClient(systemPrompt, userPrompt) {
   let total = 3;
   if (systemPrompt.trim()) {
     total += 4 + estimateTokensClient(systemPrompt);
@@ -71,7 +69,7 @@ export function estimateChatPromptTokensClient(systemPrompt: string, userPrompt:
   return total;
 }
 
-export function parseTemperature(raw: string, fallback = 0.3): number {
+export function parseTemperature(raw, fallback = 0.3) {
   if (!raw || raw.trim() === '') {
     return fallback;
   }
@@ -79,17 +77,13 @@ export function parseTemperature(raw: string, fallback = 0.3): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-export function renderTemplatePreview(
-  template: string,
-  variables: Record<string, string>,
-  fallbackTaskInput?: string
-): string {
+export function renderTemplatePreview(template, variables, fallbackTaskInput) {
   if (!template) {
     return fallbackTaskInput?.trim() ? fallbackTaskInput.trim() : '';
   }
   const placeholderRegex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*}}/g;
-  const placeholders = new Set<string>();
-  let match: RegExpExecArray | null;
+  const placeholders = new Set();
+  let match;
   while ((match = placeholderRegex.exec(template)) !== null) {
     placeholders.add(match[1]);
   }
@@ -98,7 +92,7 @@ export function renderTemplatePreview(
   const trimmedFallback = fallbackTaskInput?.trim() ?? '';
   const rendered = template.replace(
     /\{\{\s*([a-zA-Z0-9_.-]+)\s*}}/g,
-    (fullMatch, key: string) => {
+    (fullMatch, key) => {
       const val = variables[key];
       if (val && val.trim()) {
         return val;
@@ -122,11 +116,7 @@ export function renderTemplatePreview(
   return rendered;
 }
 
-export function estimateInputCostUsd(
-  inputTokens: number,
-  modelName: string,
-  models: ModelInfo[]
-): number {
+export function estimateInputCostUsd(inputTokens, modelName, models) {
   const model = models.find((m) => m.name.toLowerCase() === modelName.toLowerCase());
   const rate = model ? model.inputCostPer1m : 0.15;
   return (Math.max(0, inputTokens) / 1_000_000) * rate;

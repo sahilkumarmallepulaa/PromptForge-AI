@@ -3,21 +3,16 @@ import { Award, Play } from 'lucide-react';
 import { fetchRecentExecutions } from '../api/analytics';
 import { evaluateExecution, fetchEvaluations } from '../api/evaluations';
 import { RubricScoreCard } from '../components/evaluation/RubricScoreCard';
-import type { EvaluationMode, EvaluationResult, ExecutionResult, ModelCatalog } from '../types/domain';
 import { formatRelativeDate } from '../utils/formatters';
 
-interface EvaluationsPageProps {
-  catalog: ModelCatalog | null;
-}
-
-export function EvaluationsPage({ catalog }: EvaluationsPageProps) {
-  const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
-  const [executions, setExecutions] = useState<ExecutionResult[]>([]);
-  const [selectedExecutionId, setSelectedExecutionId] = useState<number | ''>('');
-  const [modeFilter, setModeFilter] = useState<EvaluationMode | 'ALL'>('ALL');
+export function EvaluationsPage({ catalog }) {
+  const [evaluations, setEvaluations] = useState([]);
+  const [executions, setExecutions] = useState([]);
+  const [selectedExecutionId, setSelectedExecutionId] = useState('');
+  const [modeFilter, setModeFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   const execSelectId = useId();
 
@@ -44,7 +39,7 @@ export function EvaluationsPage({ catalog }: EvaluationsPageProps) {
     void loadData();
   }, [loadData]);
 
-  const handleEvaluate = async (e: React.FormEvent) => {
+  const handleEvaluate = async (e) => {
     e.preventDefault();
     if (!selectedExecutionId) return;
     setRunning(true);
@@ -134,7 +129,7 @@ export function EvaluationsPage({ catalog }: EvaluationsPageProps) {
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            {(['ALL', 'AI_LLM_JUDGE', 'DETERMINISTIC_RULE_BASED'] as const).map((mode) => (
+            {['ALL', 'AI_LLM_JUDGE', 'DETERMINISTIC_RULE_BASED'].map((mode) => (
               <button
                 key={mode}
                 type="button"

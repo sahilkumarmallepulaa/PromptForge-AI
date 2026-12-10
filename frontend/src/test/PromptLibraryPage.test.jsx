@@ -3,9 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { PromptLibraryPage } from '../pages/PromptLibraryPage';
-import type { ModelCatalog, PromptDetail, PromptSummary } from '../types/domain';
 
-const mockCatalog: ModelCatalog = {
+const mockCatalog = {
   activeProvider: 'mock',
   defaultModel: 'gpt-4o-mini',
   apiKeyConfigured: false,
@@ -20,7 +19,7 @@ const mockCatalog: ModelCatalog = {
   ],
 };
 
-const mockSummaries: PromptSummary[] = [
+const mockSummaries = [
   {
     id: 1,
     title: 'Spring Boot Code Reviewer',
@@ -37,7 +36,7 @@ const mockSummaries: PromptSummary[] = [
   },
 ];
 
-const mockDetail: PromptDetail = {
+const mockDetail = {
   id: 1,
   title: 'Spring Boot Code Reviewer',
   description: 'Reviews Java services for bugs',

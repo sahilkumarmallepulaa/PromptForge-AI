@@ -1,21 +1,11 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
-interface ResponseViewerProps {
-  content: string;
-}
-
-interface Segment {
-  type: 'text' | 'code';
-  language?: string;
-  value: string;
-}
-
-function splitContentSegments(content: string): Segment[] {
-  const segments: Segment[] = [];
+function splitContentSegments(content) {
+  const segments = [];
   const fenceRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
   let lastIndex = 0;
-  let match: RegExpExecArray | null;
+  let match;
 
   while ((match = fenceRegex.exec(content)) !== null) {
     if (match.index > lastIndex) {
@@ -40,11 +30,11 @@ function splitContentSegments(content: string): Segment[] {
   return segments.length > 0 ? segments : [{ type: 'text', value: content }];
 }
 
-export function ResponseViewer({ content }: ResponseViewerProps) {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+export function ResponseViewer({ content }) {
+  const [copiedKey, setCopiedKey] = useState(null);
   const segments = splitContentSegments(content);
 
-  const handleCopy = async (text: string, key: string) => {
+  const handleCopy = async (text, key) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);

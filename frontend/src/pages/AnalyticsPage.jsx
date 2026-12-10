@@ -10,13 +10,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { fetchAnalyticsOverview } from '../api/analytics';
-import type { AnalyticsOverview } from '../types/domain';
 import { formatDurationMs, formatRelativeDate, formatUsd } from '../utils/formatters';
 
 export function AnalyticsPage() {
-  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
+  const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   const modelTableCaptionId = useId();
   const perfTableCaptionId = useId();

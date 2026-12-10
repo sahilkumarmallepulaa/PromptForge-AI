@@ -10,14 +10,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import type {
-  CreateVersionPayload,
-  ExecutionResult,
-  ModelCatalog,
-  PromptDetail,
-  PromptVersion,
-  RunPromptPayload,
-} from '../../types/domain';
 import {
   estimateChatPromptTokensClient,
   estimateInputCostUsd,
@@ -30,21 +22,6 @@ import {
 import { ResponseViewer } from '../common/ResponseViewer';
 import { TokenBadge } from '../common/TokenBadge';
 
-interface PromptPlaygroundProps {
-  prompt: PromptDetail;
-  catalog: ModelCatalog | null;
-  executions: ExecutionResult[];
-  onEditMetadata: () => void;
-  onDeletePrompt: () => void;
-  onCreateVersion: (promptId: number, payload: CreateVersionPayload) => Promise<PromptVersion>;
-  onActivateVersion: (promptId: number, versionId: number) => Promise<void>;
-  onRunVersion: (
-    promptId: number,
-    versionId: number,
-    payload: RunPromptPayload
-  ) => Promise<ExecutionResult>;
-}
-
 export function PromptPlayground({
   prompt,
   catalog,
@@ -54,10 +31,10 @@ export function PromptPlayground({
   onCreateVersion,
   onActivateVersion,
   onRunVersion,
-}: PromptPlaygroundProps) {
+}) {
   const models = catalog?.models ?? [];
 
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(
+  const [selectedVersionId, setSelectedVersionId] = useState(
     prompt.activeVersionId ?? prompt.versions[0]?.id ?? null
   );
   const [editingNewVersion, setEditingNewVersion] = useState(false);
@@ -72,14 +49,14 @@ export function PromptPlayground({
   const [savingVersion, setSavingVersion] = useState(false);
 
   // Playground execution state
-  const [variables, setVariables] = useState<Record<string, string>>({});
+  const [variables, setVariables] = useState({});
   const [taskInput, setTaskInput] = useState('');
   const [modelOverride, setModelOverride] = useState('');
   const [simulateMissingUsage, setSimulateMissingUsage] = useState(false);
   const [running, setRunning] = useState(false);
-  const [latestExecution, setLatestExecution] = useState<ExecutionResult | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [latestExecution, setLatestExecution] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [statusMessage, setStatusMessage] = useState(null);
 
   const versionSelectId = useId();
   const modelOverrideId = useId();
@@ -141,7 +118,7 @@ export function PromptPlayground({
   const activeRunModel = modelOverride || selectedVersion?.modelName || 'gpt-4o-mini';
   const preflightInputCost = estimateInputCostUsd(preflightInputTokens, activeRunModel, models);
 
-  const handleSaveNewVersion = async (e: React.FormEvent) => {
+  const handleSaveNewVersion = async (e) => {
     e.preventDefault();
     if (!draftTemplate.trim()) {
       setActionError('User template cannot be blank.');

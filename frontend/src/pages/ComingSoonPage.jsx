@@ -1,13 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CalendarClock } from 'lucide-react';
 
-interface ComingSoonPageProps {
-  title: string;
-  milestone: string;
-  description: string;
-}
-
-export function ComingSoonPage({ title, milestone, description }: ComingSoonPageProps) {
+export function ComingSoonPage({ title, milestone, description }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
       <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-8 shadow-xl">

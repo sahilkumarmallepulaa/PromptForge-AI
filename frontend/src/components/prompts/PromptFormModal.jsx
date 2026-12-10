@@ -1,12 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import type {
-  CreatePromptPayload,
-  ModelInfo,
-  PromptCategory,
-  PromptDetail,
-  UpdatePromptPayload,
-} from '../../types/domain';
 import {
   PROMPT_CATEGORIES,
   estimateChatPromptTokensClient,
@@ -14,17 +7,6 @@ import {
   formatUsd,
   parseTemperature,
 } from '../../utils/formatters';
-
-interface PromptFormModalProps {
-  open: boolean;
-  mode: 'create' | 'edit';
-  initialPrompt?: PromptDetail | null;
-  models: ModelInfo[];
-  defaultModel: string;
-  onClose: () => void;
-  onCreate: (payload: CreatePromptPayload) => Promise<void>;
-  onUpdate: (id: number, payload: UpdatePromptPayload) => Promise<void>;
-}
 
 export function PromptFormModal({
   open,
@@ -35,8 +17,8 @@ export function PromptFormModal({
   onClose,
   onCreate,
   onUpdate,
-}: PromptFormModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+}) {
+  const dialogRef = useRef(null);
   const pointerStartedOutsideRef = useRef(false);
   const headingId = useId();
   const titleInputId = useId();
@@ -52,7 +34,7 @@ export function PromptFormModal({
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<PromptCategory>('CODE_GENERATION');
+  const [category, setCategory] = useState('CODE_GENERATION');
   const [tags, setTags] = useState('');
   const [archived, setArchived] = useState(false);
 
@@ -64,7 +46,7 @@ export function PromptFormModal({
   const [changeNote, setChangeNote] = useState('Initial version');
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +86,7 @@ export function PromptFormModal({
     }
   }, [open]);
 
-  const isOutsideDialog = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
+  const isOutsideDialog = (e, dialog) => {
     const rect = dialog.getBoundingClientRect();
     return (
       e.clientX < rect.left ||
@@ -117,7 +99,7 @@ export function PromptFormModal({
   const estimatedTokens = estimateChatPromptTokensClient(systemPrompt, userTemplate);
   const estimatedCost = estimateInputCostUsd(estimatedTokens, modelName, models);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
       setError('Title is required.');
@@ -249,7 +231,7 @@ export function PromptFormModal({
             <select
               id={categoryInputId}
               value={category}
-              onChange={(e) => setCategory(e.target.value as PromptCategory)}
+              onChange={(e) => setCategory(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
             >
               {PROMPT_CATEGORIES.map((item) => (

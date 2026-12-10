@@ -7,10 +7,9 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { EvaluationsPage } from './pages/EvaluationsPage';
 import { PromptComparePage } from './pages/PromptComparePage';
 import { PromptLibraryPage } from './pages/PromptLibraryPage';
-import type { ModelCatalog } from './types/domain';
 
 export function App() {
-  const [catalog, setCatalog] = useState<ModelCatalog | null>(null);
+  const [catalog, setCatalog] = useState(null);
 
   useEffect(() => {
     fetchModelCatalog()

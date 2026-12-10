@@ -1,16 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
-interface ConfirmDialogProps {
-  open: boolean;
-  title: string;
-  description: string;
-  confirmLabel?: string;
-  busy?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
 export function ConfirmDialog({
   open,
   title,
@@ -19,8 +9,8 @@ export function ConfirmDialog({
   busy = false,
   onConfirm,
   onCancel,
-}: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+}) {
+  const dialogRef = useRef(null);
   const titleId = useId();
   const pointerStartedOutsideRef = useRef(false);
 
@@ -36,7 +26,7 @@ export function ConfirmDialog({
     }
   }, [open]);
 
-  const isOutsideDialog = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
+  const isOutsideDialog = (e, dialog) => {
     const rect = dialog.getBoundingClientRect();
     return (
       e.clientX < rect.left ||

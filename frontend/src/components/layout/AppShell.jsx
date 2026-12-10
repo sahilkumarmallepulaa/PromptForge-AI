@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Activity,
@@ -9,12 +8,6 @@ import {
   ListChecks,
   Sparkles,
 } from 'lucide-react';
-import type { ModelCatalog } from '../../types/domain';
-
-interface AppShellProps {
-  catalog: ModelCatalog | null;
-  children: ReactNode;
-}
 
 const NAV_ITEMS = [
   { to: '/', label: 'Prompt Library', icon: BookMarked, badge: 'Live' },
@@ -24,7 +17,7 @@ const NAV_ITEMS = [
   { to: '/tasks', label: 'Task Breakdown', icon: ListChecks, badge: 'Deferred' },
 ];
 
-export function AppShell({ catalog, children }: AppShellProps) {
+export function AppShell({ catalog, children }) {
   const isMock = !catalog || catalog.activeProvider === 'mock';
 
   return (

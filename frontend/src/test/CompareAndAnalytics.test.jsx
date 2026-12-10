@@ -5,16 +5,8 @@ import { vi } from 'vitest';
 import { RubricScoreCard } from '../components/evaluation/RubricScoreCard';
 import { AnalyticsPage } from '../pages/AnalyticsPage';
 import { PromptComparePage } from '../pages/PromptComparePage';
-import type {
-  AnalyticsOverview,
-  ComparisonResult,
-  EvaluationResult,
-  ModelCatalog,
-  PromptDetail,
-  PromptSummary,
-} from '../types/domain';
 
-const mockCatalog: ModelCatalog = {
+const mockCatalog = {
   activeProvider: 'mock',
   defaultModel: 'gpt-4o-mini',
   apiKeyConfigured: false,
@@ -29,7 +21,7 @@ const mockCatalog: ModelCatalog = {
   ],
 };
 
-const promptSummaries: PromptSummary[] = [
+const promptSummaries = [
   {
     id: 1,
     title: 'Spring Boot Code Reviewer',
@@ -46,7 +38,7 @@ const promptSummaries: PromptSummary[] = [
   },
 ];
 
-const promptDetail1: PromptDetail = {
+const promptDetail1 = {
   id: 1,
   title: 'Spring Boot Code Reviewer',
   description: 'Reviews Java services',
@@ -90,7 +82,7 @@ const promptDetail1: PromptDetail = {
   ],
 };
 
-const partialComparison: ComparisonResult = {
+const partialComparison = {
   id: 55,
   title: 'Spring Boot Code Reviewer v1 vs v2',
   taskInput: null,
@@ -256,7 +248,7 @@ describe('Day 2 Compare, Evaluation & Analytics UI', () => {
   });
 
   it('renders AI Judge vs Rule-Based labels distinctly in RubricScoreCard', () => {
-    const aiEval: EvaluationResult = {
+    const aiEval = {
       id: 400,
       comparisonId: 55,
       targetExecutionId: 201,
@@ -285,7 +277,7 @@ describe('Day 2 Compare, Evaluation & Analytics UI', () => {
   });
 
   it('renders AnalyticsPage with separated actual vs estimated tokens and comparison performance', async () => {
-    const overview: AnalyticsOverview = {
+    const overview = {
       totalExecutions: 12,
       successfulExecutions: 11,
       failedExecutions: 1,

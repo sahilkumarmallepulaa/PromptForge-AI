@@ -14,37 +14,22 @@ import {
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PromptFormModal } from '../components/prompts/PromptFormModal';
 import { PromptPlayground } from '../components/prompts/PromptPlayground';
-import type {
-  CreatePromptPayload,
-  CreateVersionPayload,
-  ExecutionResult,
-  ModelCatalog,
-  PromptCategory,
-  PromptDetail,
-  PromptSummary,
-  RunPromptPayload,
-  UpdatePromptPayload,
-} from '../types/domain';
 import { PROMPT_CATEGORIES, formatCategoryLabel } from '../utils/formatters';
 
-interface PromptLibraryPageProps {
-  catalog: ModelCatalog | null;
-}
-
-export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
-  const [prompts, setPrompts] = useState<PromptSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [selectedDetail, setSelectedDetail] = useState<PromptDetail | null>(null);
-  const [executions, setExecutions] = useState<ExecutionResult[]>([]);
+export function PromptLibraryPage({ catalog }) {
+  const [prompts, setPrompts] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [selectedDetail, setSelectedDetail] = useState(null);
+  const [executions, setExecutions] = useState([]);
 
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<PromptCategory | ''>('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [showArchived, setShowArchived] = useState(false);
 
   const [loadingList, setLoadingList] = useState(true);
-  const [listError, setListError] = useState<string | null>(null);
+  const [listError, setListError] = useState(null);
 
-  const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
+  const [modalMode, setModalMode] = useState(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -52,7 +37,7 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
   const categorySelectId = useId();
   const listRequestSeqRef = useRef(0);
   const detailRequestSeqRef = useRef(0);
-  const detailAbortRef = useRef<AbortController | null>(null);
+  const detailAbortRef = useRef(null);
 
   const loadPrompts = useCallback(async () => {
     const reqSeq = ++listRequestSeqRef.current;
@@ -87,7 +72,7 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
     return () => clearTimeout(timer);
   }, [loadPrompts]);
 
-  const loadSelectedPrompt = useCallback(async (promptId: number) => {
+  const loadSelectedPrompt = useCallback(async (promptId) => {
     detailAbortRef.current?.abort();
     const controller = new AbortController();
     detailAbortRef.current = controller;
@@ -131,7 +116,7 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
     };
   }, [selectedId, loadSelectedPrompt]);
 
-  const handleCreate = async (payload: CreatePromptPayload) => {
+  const handleCreate = async (payload) => {
     const created = await createPrompt(payload);
     await loadPrompts();
     setSelectedId(created.id);
@@ -139,7 +124,7 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
     setExecutions([]);
   };
 
-  const handleUpdate = async (id: number, payload: UpdatePromptPayload) => {
+  const handleUpdate = async (id, payload) => {
     const updated = await updatePrompt(id, payload);
     setSelectedDetail(updated);
     await loadPrompts();
@@ -161,23 +146,19 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
     }
   };
 
-  const handleCreateVersion = async (promptId: number, payload: CreateVersionPayload) => {
+  const handleCreateVersion = async (promptId, payload) => {
     const version = await createPromptVersion(promptId, payload);
     await Promise.all([loadSelectedPrompt(promptId), loadPrompts()]);
     return version;
   };
 
-  const handleActivateVersion = async (promptId: number, versionId: number) => {
+  const handleActivateVersion = async (promptId, versionId) => {
     const detail = await activatePromptVersion(promptId, versionId);
     setSelectedDetail(detail);
     await loadPrompts();
   };
 
-  const handleRunVersion = async (
-    promptId: number,
-    versionId: number,
-    payload: RunPromptPayload
-  ) => {
+  const handleRunVersion = async (promptId, versionId, payload) => {
     const result = await runPromptVersion(promptId, versionId, payload);
     const updatedExecs = await fetchPromptExecutions(promptId, 15);
     setExecutions(updatedExecs);
@@ -244,7 +225,7 @@ export function PromptLibraryPage({ catalog }: PromptLibraryPageProps) {
               <select
                 id={categorySelectId}
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as PromptCategory | '')}
+                onChange={(e) => setCategoryFilter(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
               >
                 <option value="">All categories</option>

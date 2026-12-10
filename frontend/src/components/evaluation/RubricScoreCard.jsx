@@ -1,24 +1,14 @@
 import { Bot, Calculator } from 'lucide-react';
-import type { EvaluationResult } from '../../types/domain';
 import { formatUsd } from '../../utils/formatters';
 
-interface RubricScoreCardProps {
-  evaluation: EvaluationResult;
-  title?: string;
-}
-
-const RUBRIC_ROWS: {
-  key: 'correctnessScore' | 'completenessScore' | 'adherenceScore' | 'clarityScore';
-  label: string;
-  weight: string;
-}[] = [
+const RUBRIC_ROWS = [
   { key: 'correctnessScore', label: 'Correctness & Technical Accuracy', weight: '35%' },
   { key: 'completenessScore', label: 'Completeness & Edge Cases', weight: '25%' },
   { key: 'adherenceScore', label: 'Instruction & Format Adherence', weight: '20%' },
   { key: 'clarityScore', label: 'Clarity & Conciseness', weight: '20%' },
 ];
 
-export function RubricScoreCard({ evaluation, title }: RubricScoreCardProps) {
+export function RubricScoreCard({ evaluation, title }) {
   const isAiJudge = evaluation.evaluationMode === 'AI_LLM_JUDGE';
 
   return (

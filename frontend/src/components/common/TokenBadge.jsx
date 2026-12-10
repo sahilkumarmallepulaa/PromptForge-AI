@@ -1,19 +1,5 @@
 import { ShieldCheck, Sparkles } from 'lucide-react';
-import type { TokenSource } from '../../types/domain';
 import { formatDurationMs, formatUsd } from '../../utils/formatters';
-
-interface TokenBadgeProps {
-  tokenSource: TokenSource;
-  effectiveInputTokens: number;
-  effectiveOutputTokens: number;
-  estimatedInputTokens: number;
-  estimatedOutputTokens: number;
-  actualInputTokens: number | null;
-  actualOutputTokens: number | null;
-  estimatedCostUsd: number;
-  latencyMs?: number | null;
-  compact?: boolean;
-}
 
 export function TokenBadge({
   tokenSource,
@@ -26,7 +12,7 @@ export function TokenBadge({
   estimatedCostUsd,
   latencyMs,
   compact = false,
-}: TokenBadgeProps) {
+}) {
   const isActual = tokenSource === 'ACTUAL';
   const prefix = isActual ? '' : '~';
   const totalTokens = effectiveInputTokens + effectiveOutputTokens;
