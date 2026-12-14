@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -331,32 +331,26 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
       </MemoryRouter>
     );
 
-    await screen.findByRole('heading', { name: 'Spring Boot Code Reviewer' });
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole('heading', { name: 'Spring Boot Code Reviewer' }).length
+      ).toBeGreaterThanOrEqual(2);
+    });
 
     // Create new prompt
-    // await user.click(screen.getByRole('button', { name: /New Prompt/i }));
-    // const titleField = screen.getByLabelText(/Prompt Title \*/i);
-    // await user.clear(titleField);
-    // await user.type(titleField, 'Migration Validator');
-    // const maxTokensField = screen.getByLabelText(/Max Output Tokens/i);
-    // await user.clear(maxTokensField);
-    // await user.type(maxTokensField, '1514');
-    // await user.click(screen.getByRole('button', { name: /Create Prompt \(v1\)/i }));
-    //
-    // await waitFor(() => {
-    //   expect(
-    //       screen.getByRole('heading', {
-    //         level: 1,
-    //         name: 'Migration Validator'
-    //       })
-    //   ).toBeInTheDocument();
-    // });
-    await waitFor(() => {
-      const headings = screen.getAllByRole('heading', {
-        name: 'Migration Validator'
-      });
+    await user.click(screen.getByRole('button', { name: /New Prompt/i }));
+    const titleField = screen.getByLabelText(/Prompt Title \*/i);
+    await user.clear(titleField);
+    await user.type(titleField, 'Migration Validator');
+    const maxTokensField = screen.getByLabelText(/Max Output Tokens/i);
+    await user.clear(maxTokensField);
+    await user.type(maxTokensField, '1514');
+    await user.click(screen.getByRole('button', { name: /Create Prompt \(v1\)/i }));
 
-      expect(headings.length).toBeGreaterThanOrEqual(1);
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole('heading', { name: 'Migration Validator' }).length
+      ).toBeGreaterThanOrEqual(2);
     });
 
     // Edit metadata
@@ -368,8 +362,8 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: 'Migration Validator Updated' })
-      ).toBeInTheDocument();
+        screen.getAllByRole('heading', { name: 'Migration Validator Updated' }).length
+      ).toBeGreaterThanOrEqual(2);
     });
 
     // Create new immutable version
@@ -387,10 +381,13 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
 
     // Delete prompt
     await user.click(screen.getByRole('button', { name: /^Delete$/i }));
-    await user.click(screen.getByRole('button', { name: /^Delete$/i }));
+    const confirmDialog = screen.getByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: /^Delete$/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Spring Boot Code Reviewer' })).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('heading', { name: 'Spring Boot Code Reviewer' }).length
+      ).toBeGreaterThanOrEqual(1);
     });
   });
 });
