@@ -21,6 +21,7 @@ import com.promptforge.studio.prompt.service.PromptTemplateRenderer;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -119,8 +120,9 @@ public class ExecutionService {
         execution.setRenderedUserPrompt(renderedUser);
         execution.setEstimatedInputTokens(estimatedInput);
 
+        LlmResponse response;
         try {
-            LlmResponse response = client.generate(new LlmRequest(
+            response = client.generate(new LlmRequest(
                     modelName,
                     renderedSystem,
                     renderedUser,
@@ -128,32 +130,6 @@ public class ExecutionService {
                     maxTokens,
                     simulateMissingUsage
             ));
-
-            int estimatedOutput = tokenEstimator.estimateTokens(response.content());
-            boolean hasActual = response.hasActualUsage();
-            TokenSource tokenSource = hasActual ? TokenSource.ACTUAL : TokenSource.ESTIMATED;
-
-            int effectiveInput = hasActual ? response.actualInputTokens() : estimatedInput;
-            int effectiveOutput = hasActual ? response.actualOutputTokens() : estimatedOutput;
-            BigDecimal estimatedCost = pricingCalculator.calculateEstimatedCostUsd(
-                    response.modelName(),
-                    effectiveInput,
-                    effectiveOutput
-            );
-
-            execution.setModelName(response.modelName());
-            execution.setResponseText(response.content());
-            execution.setEstimatedOutputTokens(estimatedOutput);
-            execution.setActualInputTokens(response.actualInputTokens());
-            execution.setActualOutputTokens(response.actualOutputTokens());
-            execution.setTokenSource(tokenSource);
-            execution.setEffectiveInputTokens(effectiveInput);
-            execution.setEffectiveOutputTokens(effectiveOutput);
-            execution.setEstimatedCostUsd(estimatedCost);
-            execution.setLatencyMs(response.latencyMs());
-            execution.setStatus(ExecutionStatus.SUCCESS);
-
-            return executionRepository.save(execution);
         } catch (LlmProviderException ex) {
             recordFailure(execution, estimatedInput, ex.getMessage());
             if (throwOnProviderError) {
@@ -161,12 +137,39 @@ public class ExecutionService {
             }
             return execution;
         } catch (RuntimeException ex) {
-            recordFailure(execution, estimatedInput, ex.getMessage() != null ? ex.getMessage() : "Execution failed");
+            String message = ex.getMessage() != null ? ex.getMessage() : "Execution failed";
+            recordFailure(execution, estimatedInput, message);
             if (throwOnProviderError) {
-                throw ex;
+                throw new LlmProviderException(HttpStatus.BAD_GATEWAY, client.providerId(), message);
             }
             return execution;
         }
+
+        int estimatedOutput = tokenEstimator.estimateTokens(response.content());
+        boolean hasActual = response.hasActualUsage();
+        TokenSource tokenSource = hasActual ? TokenSource.ACTUAL : TokenSource.ESTIMATED;
+
+        int effectiveInput = hasActual ? response.actualInputTokens() : estimatedInput;
+        int effectiveOutput = hasActual ? response.actualOutputTokens() : estimatedOutput;
+        BigDecimal estimatedCost = pricingCalculator.calculateEstimatedCostUsd(
+                response.modelName(),
+                effectiveInput,
+                effectiveOutput
+        );
+
+        execution.setModelName(response.modelName());
+        execution.setResponseText(response.content());
+        execution.setEstimatedOutputTokens(estimatedOutput);
+        execution.setActualInputTokens(response.actualInputTokens());
+        execution.setActualOutputTokens(response.actualOutputTokens());
+        execution.setTokenSource(tokenSource);
+        execution.setEffectiveInputTokens(effectiveInput);
+        execution.setEffectiveOutputTokens(effectiveOutput);
+        execution.setEstimatedCostUsd(estimatedCost);
+        execution.setLatencyMs(response.latencyMs());
+        execution.setStatus(ExecutionStatus.SUCCESS);
+
+        return executionRepository.save(execution);
     }
 
     private void recordFailure(LlmExecution execution, int estimatedInput, String message) {

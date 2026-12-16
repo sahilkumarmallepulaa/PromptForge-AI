@@ -28,8 +28,12 @@ export async function apiRequest(path, init = {}) {
       if (payload.message) {
         message = payload.message;
       }
-      if (payload.fieldErrors) {
+      if (payload.fieldErrors && typeof payload.fieldErrors === 'object') {
         fieldErrors = payload.fieldErrors;
+        const details = Object.values(fieldErrors).filter(Boolean).join('; ');
+        if (details && (!payload.message || payload.message === 'Validation failed')) {
+          message = `${message}: ${details}`;
+        }
       }
     } catch {
       // Non-JSON error response fallback

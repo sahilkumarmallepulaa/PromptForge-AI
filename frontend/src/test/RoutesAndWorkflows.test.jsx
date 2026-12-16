@@ -337,14 +337,11 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
       ).toBeGreaterThanOrEqual(2);
     });
 
-    // Create new prompt
+    // Create new prompt with default maxTokens (1500)
     await user.click(screen.getByRole('button', { name: /New Prompt/i }));
     const titleField = screen.getByLabelText(/Prompt Title \*/i);
     await user.clear(titleField);
     await user.type(titleField, 'Migration Validator');
-    const maxTokensField = screen.getByLabelText(/Max Output Tokens/i);
-    await user.clear(maxTokensField);
-    await user.type(maxTokensField, '1514');
     await user.click(screen.getByRole('button', { name: /Create Prompt \(v1\)/i }));
 
     await waitFor(() => {
@@ -366,11 +363,8 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
       ).toBeGreaterThanOrEqual(2);
     });
 
-    // Create new immutable version
+    // Create new immutable version with default maxTokens (1500)
     await user.click(screen.getByRole('button', { name: /Create New Version/i }));
-    const draftMaxTokensField = screen.getByLabelText(/Max Tokens/i);
-    await user.clear(draftMaxTokensField);
-    await user.type(draftMaxTokensField, '1514');
     await user.click(screen.getByRole('button', { name: /Save Immutable Version/i }));
 
     await waitFor(() => {
@@ -388,6 +382,54 @@ describe('Routes, Evaluations & Prompt CRUD Workflows', () => {
       expect(
         screen.getAllByRole('heading', { name: 'Spring Boot Code Reviewer' }).length
       ).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('surfaces backend fieldErrors details in modal alert when validation fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/v1/prompts' && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            status: 400,
+            error: 'Bad Request',
+            message: 'Validation failed',
+            fieldErrors: { maxTokens: 'Max tokens must be >= 64' },
+          }),
+          { status: 400 }
+        );
+      }
+      if (url.includes('/executions')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (url.endsWith('/api/v1/prompts/1')) {
+        return new Response(JSON.stringify(mockPromptDetail), { status: 200 });
+      }
+      return new Response(JSON.stringify([mockPromptSummary]), { status: 200 });
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <PromptLibraryPage catalog={mockCatalog} />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole('heading', { name: 'Spring Boot Code Reviewer' }).length
+      ).toBeGreaterThanOrEqual(2);
+    });
+
+    await user.click(screen.getByRole('button', { name: /New Prompt/i }));
+    const titleField = screen.getByLabelText(/Prompt Title \*/i);
+    await user.type(titleField, 'Invalid Prompt');
+    await user.click(screen.getByRole('button', { name: /Create Prompt \(v1\)/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Validation failed: Max tokens must be >= 64/i
+      );
     });
   });
 });

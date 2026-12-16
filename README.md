@@ -8,7 +8,7 @@ An AI Prompt Optimization Studio that helps developers create, version, compare,
 - **Frontend**: React 18, JavaScript, Vite, Tailwind CSS v4
 - **LLM Integration**: Modular `LlmClient` abstraction with built-in `MockLlmClient` and `OpenAiCompatibleLlmClient` (supports OpenAI, Gemini OpenAI-compatible, Groq, OpenRouter, or local Ollama)
 
-## Implemented Features (Day 1 + Day 2)
+## Implemented Features
 
 - **Prompt Library & Versioning** (`/`): Prompt CRUD, search/category/archive filters, immutable `v1, v2, ...` templates, active version switching, and single-prompt playground with live pre-flight token estimates.
 - **Prompt A/B Comparison** (`/compare`): Select two prompts/versions independently, run against shared task input and variables (with partial-failure preservation), view side-by-side outputs/tokens/cost/latency, and inspect saved comparison history.
@@ -43,6 +43,7 @@ Spring Boot does **not** automatically load a `.env` file from the repository ro
 
    .\mvnw.cmd spring-boot:run
    ```
+   Verify the backend is ready by checking `http://localhost:8080/actuator/health` (`{"status":"UP"}`).
    *(See [`.env.example`](.env.example) for the complete list of supported environment variables. On Windows behind a local root CA, pass `"-Djavax.net.ssl.trustStoreType=Windows-ROOT"` if Maven Wrapper needs to download dependencies.)*
 
 3. **Run Frontend (Vite)**
@@ -51,16 +52,16 @@ Spring Boot does **not** automatically load a `.env` file from the repository ro
    npm install
    npm run dev
    ```
-   Leave `VITE_API_BASE_URL` unset during local `vite dev` so Vite proxies `/api/*` and `/actuator/*` directly to `http://localhost:8080` without CORS friction. Open `http://localhost:5173`.
+   Leave `VITE_API_BASE_URL` unset during local `vite dev` so Vite proxies `/api/*` and `/actuator/*` directly to `http://localhost:8080` without CORS friction (or set `VITE_API_BASE_URL=http://localhost:8080` with `APP_CORS_ALLOWED_ORIGINS=http://localhost:5173`). Open `http://localhost:5173`.
 
-## Running Tests
+## Running Tests & Production Build
 
-- **Backend** (uses H2 in `MODE=MySQL` + Flyway):
+- **Backend** (H2 in `MODE=MySQL` + Flyway + local HTTP stub for `openai-compatible` integration):
   ```powershell
   cd backend
   .\mvnw.cmd test
   ```
-- **Frontend**:
+- **Frontend** (Vitest + Vite production build):
   ```powershell
   cd frontend
   npm test

@@ -336,7 +336,7 @@ export function PromptPlayground({
                     type="number"
                     min={0}
                     max={2}
-                    step={0.05}
+                    step={0.01}
                     value={draftTemp}
                     onChange={(e) => setDraftTemp(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"
@@ -350,7 +350,7 @@ export function PromptPlayground({
                     type="number"
                     min={64}
                     max={32000}
-                    step={50}
+                    step={1}
                     value={draftMaxTokens}
                     onChange={(e) => setDraftMaxTokens(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white"

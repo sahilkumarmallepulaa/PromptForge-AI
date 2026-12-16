@@ -312,7 +312,7 @@ export function PromptFormModal({
                   type="number"
                   min={0}
                   max={2}
-                  step={0.05}
+                  step={0.01}
                   value={temperature}
                   onChange={(e) => setTemperature(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
@@ -330,7 +330,7 @@ export function PromptFormModal({
                   type="number"
                   min={64}
                   max={32000}
-                  step={50}
+                  step={1}
                   value={maxTokens}
                   onChange={(e) => setMaxTokens(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
