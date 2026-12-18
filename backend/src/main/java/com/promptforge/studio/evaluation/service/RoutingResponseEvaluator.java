@@ -2,6 +2,7 @@ package com.promptforge.studio.evaluation.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.promptforge.studio.common.util.LlmJsonSupport;
 import com.promptforge.studio.evaluation.entity.EvaluationMode;
 import com.promptforge.studio.execution.entity.ExecutionPurpose;
 import com.promptforge.studio.execution.entity.ExecutionStatus;
@@ -30,6 +31,7 @@ public class RoutingResponseEvaluator implements ResponseEvaluator {
             - clarityScore (20% weight): readable, structured, concise
 
             Anchor guide: 1 = broken/off-topic, 3 = acceptable with gaps, 5 = production-grade.
+            Provide concise, concrete strengths, weaknesses, and actionable prompt/response improvementSuggestions.
             Return ONLY valid JSON with exact keys:
             {"correctnessScore":int,"completenessScore":int,"adherenceScore":int,"clarityScore":int,"strengths":string,"weaknesses":string,"improvementSuggestions":string}
             """;
@@ -94,19 +96,32 @@ public class RoutingResponseEvaluator implements ResponseEvaluator {
     }
 
     private EvaluationOutcome parseAiJudgeResponse(LlmExecution judgeExec) {
+        if (judgeExec.getStatus() != ExecutionStatus.SUCCESS) {
+            throw new IllegalStateException("AI judge execution did not succeed.");
+        }
         String raw = judgeExec.getResponseText();
+        if (raw == null || raw.isBlank()) {
+            throw new IllegalStateException("AI judge returned an empty response.");
+        }
         try {
-            String cleaned = stripJsonFences(raw);
+            String cleaned = LlmJsonSupport.stripJsonFences(raw);
             JsonNode node = objectMapper.readTree(cleaned);
+            if (!node.isObject()) {
+                throw new IllegalStateException("Judge payload must be a JSON object.");
+            }
 
-            int correctness = clampScore(node.path("correctnessScore").asInt(0));
-            int completeness = clampScore(node.path("completenessScore").asInt(0));
-            int adherence = clampScore(node.path("adherenceScore").asInt(0));
-            int clarity = clampScore(node.path("clarityScore").asInt(0));
+            int correctness = parseScore(node.get("correctnessScore"), "correctnessScore");
+            int completeness = parseScore(node.get("completenessScore"), "completenessScore");
+            int adherence = parseScore(node.get("adherenceScore"), "adherenceScore");
+            int clarity = parseScore(node.get("clarityScore"), "clarityScore");
 
-            String strengths = node.path("strengths").asText("Evaluated by AI judge.");
-            String weaknesses = node.path("weaknesses").asText("None noted.");
-            String suggestions = node.path("improvementSuggestions").asText("None noted.");
+            String strengths = LlmJsonSupport.readTextOrArray(node.get("strengths"), "");
+            String weaknesses = LlmJsonSupport.readTextOrArray(node.get("weaknesses"), "");
+            String suggestions = LlmJsonSupport.readTextOrArray(node.get("improvementSuggestions"), "");
+
+            if (strengths.isBlank() && weaknesses.isBlank() && suggestions.isBlank()) {
+                throw new IllegalStateException("AI judge omitted qualitative rubric feedback.");
+            }
 
             return new EvaluationOutcome(
                     EvaluationMode.AI_LLM_JUDGE,
@@ -114,9 +129,9 @@ public class RoutingResponseEvaluator implements ResponseEvaluator {
                     completeness,
                     adherence,
                     clarity,
-                    strengths,
-                    weaknesses,
-                    suggestions,
+                    strengths.isBlank() ? "Evaluated by AI judge." : strengths,
+                    weaknesses.isBlank() ? "No major weaknesses noted." : weaknesses,
+                    suggestions.isBlank() ? "No additional changes suggested." : suggestions,
                     judgeExec.getModelName(),
                     judgeExec,
                     raw
@@ -128,6 +143,8 @@ public class RoutingResponseEvaluator implements ResponseEvaluator {
 
     private String buildJudgeUserPrompt(LlmExecution target) {
         return """
+                Target Model: %s
+
                 === SYSTEM PROMPT ===
                 %s
 
@@ -137,38 +154,32 @@ public class RoutingResponseEvaluator implements ResponseEvaluator {
                 === GENERATED RESPONSE ===
                 %s
                 """.formatted(
+                target.getModelName() != null ? target.getModelName() : "unknown",
                 target.getRenderedSystemPrompt() != null ? target.getRenderedSystemPrompt() : "(none)",
                 target.getRenderedUserPrompt(),
                 target.getResponseText()
         );
     }
 
-    static String stripJsonFences(String raw) {
-        if (raw == null) {
-            return "";
+    private int parseScore(JsonNode scoreNode, String fieldName) {
+        if (scoreNode == null || scoreNode.isNull()) {
+            throw new IllegalArgumentException("Missing judge criterion score: " + fieldName);
         }
-        String trimmed = raw.trim();
-        if (trimmed.startsWith("```")) {
-            int firstNewline = trimmed.indexOf('\n');
-            if (firstNewline != -1) {
-                trimmed = trimmed.substring(firstNewline + 1);
+        int parsed;
+        if (scoreNode.isIntegralNumber() && scoreNode.canConvertToInt()) {
+            parsed = scoreNode.asInt();
+        } else if (scoreNode.isTextual()) {
+            try {
+                parsed = Integer.parseInt(scoreNode.asText().trim());
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Non-integer judge criterion score for " + fieldName);
             }
-            if (trimmed.endsWith("```")) {
-                trimmed = trimmed.substring(0, trimmed.length() - 3);
-            }
+        } else {
+            throw new IllegalArgumentException("Invalid judge criterion score type for " + fieldName);
         }
-        int start = trimmed.indexOf('{');
-        int end = trimmed.lastIndexOf('}');
-        if (start >= 0 && end > start) {
-            return trimmed.substring(start, end + 1).trim();
+        if (parsed < 1 || parsed > 5) {
+            throw new IllegalArgumentException("Judge criterion score out of range 1..5 for " + fieldName + ": " + parsed);
         }
-        return trimmed.trim();
-    }
-
-    private int clampScore(int rawScore) {
-        if (rawScore < 1 || rawScore > 5) {
-            throw new IllegalArgumentException("Judge criterion score out of range 1..5: " + rawScore);
-        }
-        return rawScore;
+        return parsed;
     }
 }

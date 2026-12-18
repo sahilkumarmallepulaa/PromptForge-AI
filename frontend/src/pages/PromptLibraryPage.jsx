@@ -8,6 +8,7 @@ import {
   fetchPromptDetail,
   fetchPromptExecutions,
   fetchPrompts,
+  optimizePromptVersion,
   runPromptVersion,
   updatePrompt,
 } from '../api/prompts';
@@ -165,6 +166,10 @@ export function PromptLibraryPage({ catalog }) {
     return result;
   };
 
+  const handleOptimizeVersion = (promptId, versionId, payload) => {
+    return optimizePromptVersion(promptId, versionId, payload);
+  };
+
   return (
     <div className="flex h-screen flex-col">
       {/* Top Bar */}
@@ -314,6 +319,7 @@ export function PromptLibraryPage({ catalog }) {
               onCreateVersion={handleCreateVersion}
               onActivateVersion={handleActivateVersion}
               onRunVersion={handleRunVersion}
+              onOptimizeVersion={handleOptimizeVersion}
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center p-8 text-center">

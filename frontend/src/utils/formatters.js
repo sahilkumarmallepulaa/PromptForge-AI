@@ -9,6 +9,14 @@ export const PROMPT_CATEGORIES = [
   { value: 'OTHER', label: 'Other' },
 ];
 
+export const OPTIMIZATION_OBJECTIVES = [
+  { value: 'CLARITY', label: 'Clarity & Conciseness' },
+  { value: 'CORRECTNESS', label: 'Correctness & Technical Accuracy' },
+  { value: 'COMPLETENESS', label: 'Completeness & Edge Cases' },
+  { value: 'INSTRUCTION_ADHERENCE', label: 'Instruction & Format Adherence' },
+  { value: 'TOKEN_EFFICIENCY', label: 'Token Efficiency & Cost Reduction' },
+];
+
 export function formatCategoryLabel(category) {
   return PROMPT_CATEGORIES.find((item) => item.value === category)?.label ?? category;
 }

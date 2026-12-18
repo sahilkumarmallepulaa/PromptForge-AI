@@ -11,9 +11,34 @@ An AI Prompt Optimization Studio that helps developers create, version, compare,
 ## Implemented Features
 
 - **Prompt Library & Versioning** (`/`): Prompt CRUD, search/category/archive filters, immutable `v1, v2, ...` templates, active version switching, and single-prompt playground with live pre-flight token estimates.
-- **Prompt A/B Comparison** (`/compare`): Select two prompts/versions independently, run against shared task input and variables (with partial-failure preservation), view side-by-side outputs/tokens/cost/latency, and inspect saved comparison history.
-- **Evaluation Engine** (`/evaluations` & `/compare`): Weighted 4-criterion rubric (`35%` Correctness, `25%` Completeness, `20%` Adherence, `20%` Clarity, `1–5` per criterion -> `0–100` score computed in Java) with explicit tie handling, using `AI_LLM_JUDGE` when a live LLM provider is active or clearly labeled `DETERMINISTIC_RULE_BASED` scoring otherwise.
+- **Prompt Optimization** (`/` -> `Optimize vN`): Optimize an existing version toward a chosen objective (`CLARITY`, `CORRECTNESS`, `COMPLETENESS`, `INSTRUCTION_ADHERENCE`, or `TOKEN_EFFICIENCY`) plus optional guidance, review the original vs. optimized draft side by side with token deltas and rationale, edit if desired, and save as a new immutable version without overwriting previous versions.
+- **Prompt A/B Comparison** (`/compare`): Select two prompts/versions independently or apply shared model, temperature, and max-token settings across both variants using the same task input and variables (with partial-failure preservation), view side-by-side outputs/tokens/cost/latency, manually select winners, and inspect saved comparison history.
+- **Evaluation Engine** (`/evaluations` & `/compare`): Weighted 4-criterion rubric (`35%` Correctness, `25%` Completeness, `20%` Adherence, `20%` Clarity, `1–5` per criterion -> `0–100` score computed in Java) with explicit tie handling, using structured `AI_LLM_JUDGE` validation (and automatic `DETERMINISTIC_RULE_BASED` fallback if the judge fails) when a live provider is active, or `DETERMINISTIC_RULE_BASED` scoring in mock mode.
 - **Analytics** (`/analytics`): Persisted telemetry KPIs (executions, comparisons, average evaluation score, separated `ACTUAL` vs. `ESTIMATED` tokens, estimated USD cost), prompt comparison performance, and historical comparisons.
+
+## Real AI Provider Configuration & Mock vs. Live Behavior
+
+PromptForge AI supports two `LLM_PROVIDER` modes without code changes:
+
+- **Mock Mode (`LLM_PROVIDER=mock`, default)**: Works out of the box with no API keys. Executions run through `MockLlmClient`, prompt optimization uses `MOCK_RULE_BASED` structural rules, and evaluations run through `DETERMINISTIC_RULE_BASED` scoring so mock results are never mislabeled as live AI outputs.
+- **OpenAI-Compatible Mode (`LLM_PROVIDER=openai-compatible`)**: Sends requests to `${LLM_BASE_URL}/chat/completions` (timeouts configured in `application.yml`: `5s` connect, `45s` read). Handles HTTP `401`/`403` authentication errors, `429` rate limits, timeouts (`504`), and malformed payloads with API keys redacted from error messages. Token accounting sets `tokenSource=ACTUAL` only when the provider returns valid non-negative integer `usage.prompt_tokens` and `usage.completion_tokens`, falling back to `ESTIMATED` otherwise.
+
+### Configuring API Keys Safely
+
+Never hardcode API keys in source files, `application.yml`, or committed `.env` files. Supply credentials at runtime through environment variables:
+
+```powershell
+$env:LLM_PROVIDER = "openai-compatible"
+$env:LLM_BASE_URL = "https://api.openai.com/v1" # or Gemini / Groq / OpenRouter / http://localhost:11434/v1
+$env:LLM_API_KEY = "<YOUR_API_KEY>"           # Required for remote endpoints; optional for localhost/127.0.0.1
+$env:LLM_DEFAULT_MODEL = "gpt-4o-mini"
+```
+
+## Known Limitations
+
+- Live external API calls (OpenAI, Gemini, Groq, etc.) require providing your own `LLM_API_KEY` at runtime; automated tests verify `openai-compatible` integration against an embedded local HTTP stub server rather than external paid APIs.
+- Cost estimates use the model rates configured under `app.llm.models` in `backend/src/main/resources/application.yml`.
+- Single-workspace developer studio without user authentication or microservices.
 
 ## Local Quick Start
 

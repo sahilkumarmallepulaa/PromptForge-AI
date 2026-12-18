@@ -226,6 +226,75 @@ class OpenAiCompatibleEndToEndTest {
                 .andExpect(jsonPath("$.evaluationB.evaluationMode").value(EvaluationMode.DETERMINISTIC_RULE_BASED.name()));
     }
 
+    @Test
+    void shouldOptimizePromptWithLiveAiProviderAndHandleInvalidOptimizerOutput() throws Exception {
+        HANDLER.set(requestBody -> {
+            if (requestBody.contains("senior prompt engineering specialist")) {
+                return new StubReply(200, """
+                        {
+                          "model": "gpt-4o-mini",
+                          "choices": [
+                            {
+                              "message": {
+                                "role": "assistant",
+                                "content": "```json\\n{\\"optimizedSystemPrompt\\":\\"Review {{language}} code cleanly and concisely.\\",\\"optimizedUserTemplate\\":\\"Audit this {{language}} code for bugs and security issues:\\\\n{{code}}\\",\\"rationale\\":\\"Tightened wording and preserved placeholders.\\",\\"suggestedChangeNote\\":\\"AI-optimized for clarity\\"}\\n```"
+                              }
+                            }
+                          ],
+                          "usage": {
+                            "prompt_tokens": 64,
+                            "completion_tokens": 42
+                          }
+                        }
+                        """);
+            }
+            return new StubReply(500, "{\"error\":{\"message\":\"Unexpected call\"}}");
+        });
+
+        mockMvc.perform(post("/api/v1/prompts/1/versions/1/optimize")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "objective": "CLARITY",
+                                  "additionalInstructions": "Keep review checklist short"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.optimizationMode").value("AI_LLM_OPTIMIZER"))
+                .andExpect(jsonPath("$.provider").value("openai-compatible"))
+                .andExpect(jsonPath("$.tokenSource").value(TokenSource.ACTUAL.name()))
+                .andExpect(jsonPath("$.effectiveInputTokens").value(64))
+                .andExpect(jsonPath("$.effectiveOutputTokens").value(42))
+                .andExpect(jsonPath("$.optimizedUserTemplate").value("Audit this {{language}} code for bugs and security issues:\n{{code}}"))
+                .andExpect(jsonPath("$.detectedVariables[0]").value("language"))
+                .andExpect(jsonPath("$.detectedVariables[1]").value("code"));
+
+        // Invalid non-JSON response from AI optimizer should fail cleanly with 502 Bad Gateway
+        HANDLER.set(requestBody -> new StubReply(200, """
+                {
+                  "model": "gpt-4o-mini",
+                  "choices": [
+                    {
+                      "message": {
+                        "role": "assistant",
+                        "content": "Here is an unformatted text rewrite without JSON."
+                      }
+                    }
+                  ]
+                }
+                """));
+
+        mockMvc.perform(post("/api/v1/prompts/1/versions/1/optimize")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "objective": "CLARITY"
+                                }
+                                """))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("invalid JSON")));
+    }
+
     private static void handleExchange(HttpExchange exchange) throws IOException {
         String auth = exchange.getRequestHeaders().getFirst("Authorization");
         String requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);

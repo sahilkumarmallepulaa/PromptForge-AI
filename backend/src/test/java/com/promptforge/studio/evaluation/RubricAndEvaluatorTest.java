@@ -109,6 +109,7 @@ class RubricAndEvaluatorTest {
 
         LlmExecution judgeExec = new LlmExecution();
         judgeExec.setPurpose(ExecutionPurpose.EVALUATION);
+        judgeExec.setStatus(ExecutionStatus.SUCCESS);
         judgeExec.setModelName("gpt-4o-mini");
         judgeExec.setTokenSource(TokenSource.ACTUAL);
         judgeExec.setResponseText("""
@@ -134,5 +135,74 @@ class RubricAndEvaluatorTest {
         assertThat(aiOutcome.adherenceScore()).isEqualTo(5);
         assertThat(aiOutcome.clarityScore()).isEqualTo(4);
         assertThat(aiOutcome.judgeExecution()).isSameAs(judgeExec);
+    }
+
+    @Test
+    void shouldAcceptArrayFeedbackAndFallbackCleanlyOnInvalidAiJudgeScores() {
+        LlmProperties props = new LlmProperties();
+        LlmClientRouter router = mock(LlmClientRouter.class);
+        ExecutionService executionService = mock(ExecutionService.class);
+        LlmClient realClient = mock(LlmClient.class);
+        when(realClient.providerId()).thenReturn("openai-compatible");
+        when(router.activeClient()).thenReturn(realClient);
+
+        RoutingResponseEvaluator routingEvaluator = new RoutingResponseEvaluator(
+                router,
+                executionService,
+                new DeterministicRuleEvaluator(),
+                props,
+                new ObjectMapper()
+        );
+
+        LlmExecution target = new LlmExecution();
+        target.setStatus(ExecutionStatus.SUCCESS);
+        target.setModelName("gpt-4o-mini");
+        target.setRenderedUserPrompt("Review Java service method.");
+        target.setResponseText("### Findings\n- Null check missing.\n- Add explicit validation.");
+        target.setEffectiveOutputTokens(40);
+
+        LlmExecution arrayFeedbackExec = new LlmExecution();
+        arrayFeedbackExec.setStatus(ExecutionStatus.SUCCESS);
+        arrayFeedbackExec.setModelName("gpt-4o-mini");
+        arrayFeedbackExec.setResponseText("""
+                {
+                  "correctnessScore": 4,
+                  "completenessScore": 4,
+                  "adherenceScore": 5,
+                  "clarityScore": 4,
+                  "strengths": ["Clear headings", "Direct advice"],
+                  "weaknesses": "Brief example",
+                  "improvementSuggestions": ["Show unit test"]
+                }
+                """);
+        when(executionService.executeRawPrompt(any(), any(), any(), any(), any(), any(Double.class), any(Integer.class), any(Boolean.class), any(Boolean.class)))
+                .thenReturn(arrayFeedbackExec);
+
+        EvaluationOutcome arrayOutcome = routingEvaluator.evaluate(target, null);
+        assertThat(arrayOutcome.evaluationMode()).isEqualTo(EvaluationMode.AI_LLM_JUDGE);
+        assertThat(arrayOutcome.strengths()).isEqualTo("Clear headings; Direct advice");
+        assertThat(arrayOutcome.improvementSuggestions()).isEqualTo("Show unit test");
+
+        // Out-of-range score triggers deterministic fallback instead of corrupting evaluation
+        LlmExecution outOfRangeExec = new LlmExecution();
+        outOfRangeExec.setStatus(ExecutionStatus.SUCCESS);
+        outOfRangeExec.setResponseText("""
+                {
+                  "correctnessScore": 6,
+                  "completenessScore": 4,
+                  "adherenceScore": 5,
+                  "clarityScore": 4,
+                  "strengths": "Solid",
+                  "weaknesses": "None",
+                  "improvementSuggestions": "None"
+                }
+                """);
+        when(executionService.executeRawPrompt(any(), any(), any(), any(), any(), any(Double.class), any(Integer.class), any(Boolean.class), any(Boolean.class)))
+                .thenReturn(outOfRangeExec);
+
+        EvaluationOutcome fallbackOutcome = routingEvaluator.evaluate(target, null);
+        assertThat(fallbackOutcome.evaluationMode()).isEqualTo(EvaluationMode.DETERMINISTIC_RULE_BASED);
+        assertThat(fallbackOutcome.judgeExecution()).isNull();
+        assertThat(fallbackOutcome.weaknesses()).contains("live AI judge call failed");
     }
 }

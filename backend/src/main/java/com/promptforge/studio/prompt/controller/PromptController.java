@@ -5,11 +5,14 @@ import com.promptforge.studio.execution.dto.RunPromptRequest;
 import com.promptforge.studio.execution.service.ExecutionService;
 import com.promptforge.studio.prompt.dto.CreatePromptRequest;
 import com.promptforge.studio.prompt.dto.CreateVersionRequest;
+import com.promptforge.studio.prompt.dto.OptimizePromptRequest;
+import com.promptforge.studio.prompt.dto.OptimizePromptResponse;
 import com.promptforge.studio.prompt.dto.PromptDetailResponse;
 import com.promptforge.studio.prompt.dto.PromptSummaryResponse;
 import com.promptforge.studio.prompt.dto.PromptVersionResponse;
 import com.promptforge.studio.prompt.dto.UpdatePromptRequest;
 import com.promptforge.studio.prompt.entity.PromptCategory;
+import com.promptforge.studio.prompt.service.PromptOptimizationService;
 import com.promptforge.studio.prompt.service.PromptService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -31,10 +34,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class PromptController {
 
     private final PromptService promptService;
+    private final PromptOptimizationService optimizationService;
     private final ExecutionService executionService;
 
-    public PromptController(PromptService promptService, ExecutionService executionService) {
+    public PromptController(
+            PromptService promptService,
+            PromptOptimizationService optimizationService,
+            ExecutionService executionService
+    ) {
         this.promptService = promptService;
+        this.optimizationService = optimizationService;
         this.executionService = executionService;
     }
 
@@ -96,6 +105,15 @@ public class PromptController {
             @Valid @RequestBody(required = false) RunPromptRequest request
     ) {
         return executionService.runPromptVersion(id, versionId, request);
+    }
+
+    @PostMapping("/{id}/versions/{versionId}/optimize")
+    public OptimizePromptResponse optimizeVersion(
+            @PathVariable Long id,
+            @PathVariable Long versionId,
+            @Valid @RequestBody OptimizePromptRequest request
+    ) {
+        return optimizationService.optimizeVersion(id, versionId, request);
     }
 
     @GetMapping("/{id}/executions")

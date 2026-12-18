@@ -173,13 +173,16 @@ public class ExecutionService {
     }
 
     private void recordFailure(LlmExecution execution, int estimatedInput, String message) {
+        String safeMessage = (message == null || message.isBlank())
+                ? "Execution failed"
+                : (message.length() > 2000 ? message.substring(0, 1997) + "..." : message);
         execution.setEstimatedOutputTokens(0);
         execution.setTokenSource(TokenSource.ESTIMATED);
         execution.setEffectiveInputTokens(estimatedInput);
         execution.setEffectiveOutputTokens(0);
         execution.setEstimatedCostUsd(BigDecimal.ZERO);
         execution.setStatus(ExecutionStatus.FAILED);
-        execution.setErrorMessage(message);
+        execution.setErrorMessage(safeMessage);
         executionRepository.save(execution);
     }
 

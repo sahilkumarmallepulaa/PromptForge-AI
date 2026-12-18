@@ -63,6 +63,13 @@ export function runPromptVersion(promptId, versionId, payload) {
   });
 }
 
+export function optimizePromptVersion(promptId, versionId, payload) {
+  return apiRequest(`/api/v1/prompts/${promptId}/versions/${versionId}/optimize`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function fetchPromptExecutions(promptId, limit = 15, signal) {
   return apiRequest(`/api/v1/prompts/${promptId}/executions?limit=${limit}`, {
     signal,

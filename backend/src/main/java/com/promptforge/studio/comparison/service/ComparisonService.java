@@ -65,8 +65,11 @@ public class ComparisonService {
         PromptVersion versionA = promptService.findVersionByIdOrThrow(request.versionAId());
         PromptVersion versionB = promptService.findVersionByIdOrThrow(request.versionBId());
 
+        String effectiveModelA = resolveSideModelOverride(request.sharedModelOverride(), request.modelAOverride());
+        String effectiveModelB = resolveSideModelOverride(request.sharedModelOverride(), request.modelBOverride());
+
         if (Objects.equals(versionA.getId(), versionB.getId())
-                && isSameModelOverride(request.modelAOverride(), request.modelBOverride())) {
+                && isSameModelOverride(effectiveModelA, effectiveModelB)) {
             throw new BadRequestException(
                     "Select two different prompt versions or override at least one side's model to compare."
             );
@@ -80,17 +83,17 @@ public class ComparisonService {
         RunPromptRequest reqA = new RunPromptRequest(
                 variables,
                 taskInput,
-                request.modelAOverride(),
-                null,
-                null,
+                effectiveModelA,
+                request.temperatureOverride(),
+                request.maxTokensOverride(),
                 request.simulateMissingUsageA()
         );
         RunPromptRequest reqB = new RunPromptRequest(
                 variables,
                 taskInput,
-                request.modelBOverride(),
-                null,
-                null,
+                effectiveModelB,
+                request.temperatureOverride(),
+                request.maxTokensOverride(),
                 request.simulateMissingUsageB()
         );
 
@@ -272,6 +275,13 @@ public class ComparisonService {
                 c.getWinnerReason(),
                 c.getCreatedAt()
         );
+    }
+
+    private String resolveSideModelOverride(String sharedOverride, String sideOverride) {
+        if (sharedOverride != null && !sharedOverride.isBlank()) {
+            return sharedOverride.trim();
+        }
+        return sideOverride != null && !sideOverride.isBlank() ? sideOverride.trim() : null;
     }
 
     private boolean isSameModelOverride(String a, String b) {

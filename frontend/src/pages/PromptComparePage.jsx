@@ -25,6 +25,7 @@ import { RubricScoreCard } from '../components/evaluation/RubricScoreCard';
 import {
   estimateChatPromptTokensClient,
   formatRelativeDate,
+  parseTemperature,
   renderTemplatePreview,
 } from '../utils/formatters';
 
@@ -47,6 +48,9 @@ export function PromptComparePage({ catalog }) {
   const [simulateMissingUsageB, setSimulateMissingUsageB] = useState(false);
 
   const [title, setTitle] = useState('');
+  const [sharedModelOverride, setSharedModelOverride] = useState('');
+  const [temperatureOverride, setTemperatureOverride] = useState('');
+  const [maxTokensOverride, setMaxTokensOverride] = useState('');
   const [variables, setVariables] = useState({});
   const [taskInput, setTaskInput] = useState('');
   const [autoEvaluate, setAutoEvaluate] = useState(true);
@@ -64,6 +68,9 @@ export function PromptComparePage({ catalog }) {
   const versionASelectId = useId();
   const promptBSelectId = useId();
   const versionBSelectId = useId();
+  const sharedModelSelectId = useId();
+  const temperatureInputId = useId();
+  const maxTokensInputId = useId();
   const taskInputId = useId();
 
   const loadHistory = useCallback(async () => {
@@ -213,14 +220,21 @@ export function PromptComparePage({ catalog }) {
     setRunning(true);
     setError(null);
     try {
+      const parsedMaxTokens =
+        maxTokensOverride.trim() !== '' && Number.isFinite(Number(maxTokensOverride))
+          ? Number(maxTokensOverride)
+          : undefined;
       const result = await runComparison({
         title: title.trim() || undefined,
         versionAId: Number(versionAId),
         versionBId: Number(versionBId),
         taskInput: taskInput.trim() || undefined,
         variables,
-        modelAOverride: modelAOverride || undefined,
-        modelBOverride: modelBOverride || undefined,
+        sharedModelOverride: sharedModelOverride || undefined,
+        modelAOverride: sharedModelOverride ? undefined : modelAOverride || undefined,
+        modelBOverride: sharedModelOverride ? undefined : modelBOverride || undefined,
+        temperatureOverride: parseTemperature(temperatureOverride, undefined),
+        maxTokensOverride: parsedMaxTokens,
         simulateMissingUsageA,
         simulateMissingUsageB,
         autoEvaluate,
@@ -380,9 +394,15 @@ export function PromptComparePage({ catalog }) {
                   <label className="flex items-center gap-2 text-slate-400">
                     Model override:
                     <select
-                      value={modelAOverride}
+                      value={sharedModelOverride || modelAOverride}
+                      disabled={Boolean(sharedModelOverride)}
                       onChange={(e) => setModelAOverride(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                      title={
+                        sharedModelOverride
+                          ? 'Controlled by Shared Model Override below'
+                          : 'Optional model override for Side A'
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-60"
                     >
                       <option value="">Default ({selectedVersionA?.modelName ?? 'auto'})</option>
                       {models.map((m) => (
@@ -460,9 +480,15 @@ export function PromptComparePage({ catalog }) {
                   <label className="flex items-center gap-2 text-slate-400">
                     Model override:
                     <select
-                      value={modelBOverride}
+                      value={sharedModelOverride || modelBOverride}
+                      disabled={Boolean(sharedModelOverride)}
                       onChange={(e) => setModelBOverride(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                      title={
+                        sharedModelOverride
+                          ? 'Controlled by Shared Model Override below'
+                          : 'Optional model override for Side B'
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-60"
                     >
                       <option value="">Default ({selectedVersionB?.modelName ?? 'auto'})</option>
                       {models.map((m) => (
@@ -489,11 +515,75 @@ export function PromptComparePage({ catalog }) {
             </div>
           )}
 
-          {/* Shared Variables & Task Input */}
+          {/* Shared Variables, Task Input & Model Settings */}
           <div className="space-y-3 border-t border-slate-800/80 pt-4">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Shared Inputs (Applied Identically to Side A and Side B)
+              Shared Inputs &amp; Model Settings (Applied Identically to Side A and Side B)
             </h3>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label
+                  htmlFor={sharedModelSelectId}
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  Shared Model Override
+                </label>
+                <select
+                  id={sharedModelSelectId}
+                  value={sharedModelOverride}
+                  onChange={(e) => setSharedModelOverride(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                >
+                  <option value="">Per-side / version default</option>
+                  {models.map((m) => (
+                    <option key={m.name} value={m.name}>
+                      {m.displayName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor={temperatureInputId}
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  Shared Temperature
+                </label>
+                <input
+                  id={temperatureInputId}
+                  type="number"
+                  step={0.01}
+                  min={0}
+                  max={2}
+                  value={temperatureOverride}
+                  onChange={(e) => setTemperatureOverride(e.target.value)}
+                  placeholder="Version default"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={maxTokensInputId}
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  Shared Max Tokens
+                </label>
+                <input
+                  id={maxTokensInputId}
+                  type="number"
+                  step={1}
+                  min={64}
+                  max={32000}
+                  value={maxTokensOverride}
+                  onChange={(e) => setMaxTokensOverride(e.target.value)}
+                  placeholder="Version default"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+            </div>
 
             {sharedVariables.length > 0 && (
               <div className="grid gap-3 md:grid-cols-2">
